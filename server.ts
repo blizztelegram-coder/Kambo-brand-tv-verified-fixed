@@ -194,7 +194,7 @@ if (!FIREBASE_PROJECT_ID) {
     const fbCfg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8'));
     if (fbCfg && typeof fbCfg.projectId === 'string') FIREBASE_PROJECT_ID = fbCfg.projectId.trim();
   } catch {
-    FIREBASE_PROJECT_ID = 'gen-lang-client-0459820458';
+    FIREBASE_PROJECT_ID = 'gen-lang-client-0068777542';
   }
 }
 const FIREBASE_ADMIN_EMAILS = new Set(['kambobrandtv@gmail.com']);
