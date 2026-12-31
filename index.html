@@ -496,6 +496,13 @@ main.bare{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .splash{position:fixed;inset:0;z-index:9999;background:#040714;overflow:hidden;opacity:1;transition:opacity .35s ease;cursor:pointer;user-select:none;-webkit-user-select:none}
 .splash.hide{opacity:0;pointer-events:none}
 .splash-img{width:100%;height:100%;object-fit:cover;object-position:center 68%;display:block}
+.splash-word{position:absolute;top:clamp(170px,34vh,380px);left:12px;right:12px;text-align:center;white-space:nowrap;pointer-events:none;font-family:"Patrick Hand","Comic Sans MS",cursive;font-size:clamp(25px,7.2vw,40px);font-weight:700;letter-spacing:.025em;color:#fff;text-shadow:0 2px 8px #000,0 0 20px #000b}
+.splash-word .ch{display:inline-block;opacity:0;transform:translateY(12px) scale(.92);animation:none}
+.splash.typing .splash-word .ch{animation:splashChar .42s cubic-bezier(.16,1,.3,1) both}
+.splash-word .space{width:.3em}
+@keyframes splashChar{to{opacity:1;transform:translateY(0) scale(1)}}
+.splash.typing .splash-word{animation:splashWordBounce .4s cubic-bezier(.2,1.5,.4,1) 1.05s}
+@keyframes splashWordBounce{45%{transform:translateY(-5px) scale(1.03)}100%{transform:none}}
 .auth-page{position:fixed;inset:0;z-index:90;background:#040814;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;min-height:100dvh}
 .auth-bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .auth-bg{position:absolute;inset:-32px;width:calc(100% + 64px);height:calc(100% + 64px);object-fit:cover;filter:blur(32px) brightness(.26) saturate(1.15);transform:scale(1.04)}
@@ -689,21 +696,31 @@ body.light .hk-status.err{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
 </style>
 </head>
 <body>
-<div id="splash" class="splash" role="presentation" aria-label="Loading">
+<div id="splash" class="splash" role="presentation" aria-label="Kambo Brand TV">
   <img class="splash-img" src="/src/assets/images/kambo_splash_b_1798667325894.jpg" alt="" referrerpolicy="no-referrer" />
+  <div id="splash-word" class="splash-word" role="img" aria-label="Kambo Brand TV"></div>
 </div>
 <script>
 (function(){
-  var el=document.getElementById("splash"),done=false,loadTimer,fallbackTimer;
-  if(!el)return;
+  var el=document.getElementById("splash"),word=document.getElementById("splash-word"),done=false,closeTimer,fallbackTimer;
+  if(!el||!word)return;
+  var title="Kambo Brand TV",step=48;
+  for(var i=0;i<title.length;i++){
+    var ch=title.charAt(i),span=document.createElement("span");
+    span.className="ch"+(ch===" "?" space":"");
+    span.style.animationDelay=(i*step)+"ms";
+    span.textContent=ch===" "?"\u00a0":ch;
+    word.appendChild(span);
+  }
+  el.classList.add("typing");
   function close(){
     if(done)return;done=true;
-    clearTimeout(loadTimer);clearTimeout(fallbackTimer);
+    clearTimeout(closeTimer);clearTimeout(fallbackTimer);
     el.classList.add("hide");
     setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},380);
   }
   el.addEventListener("click",close);
-  window.addEventListener("load",function(){if(!done)loadTimer=setTimeout(close,1500)},{once:true});
+  window.addEventListener("load",function(){closeTimer=setTimeout(close,1500)},{once:true});
   fallbackTimer=setTimeout(close,6000);
 })();
 </script>
