@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231437">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/admin-manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/pwa-192x192.png">
+<title>Kambo Brand Tv — Admin Studio</title>
+<meta name="description" content="Dedicated Admin Studio for Kambo Brand Tv">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#090305;--surface:#14070b;--surface2:#1f0b11;--border:rgba(255,30,45,.32);--border2:rgba(255,40,55,.52);
+  --text:#fff5f5;--muted:#d0aeb4;--accent:#ff3040;--accent2:#c40014;--ok:#4ade80;--warn:#f5c542;--bad:#f87171;--pink:#fb7185;
+  --radius:16px;--font:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+}
+html,body{margin:0;padding:0;min-height:100%;width:100%;overflow-x:clip;background:linear-gradient(160deg,#1a0308 0%,#090305 56%,#1f0308 100%);background-attachment:fixed;color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit;text-decoration:none}
+.mi{font-family:'Material Icons Round';font-weight:normal;font-style:normal;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;user-select:none}
+
+/* Auth */
+.auth-wrap{position:relative;min-height:100dvh;display:grid;place-items:center;padding:calc(68px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse at 14% 12%,rgba(195,0,22,.34),transparent 52%),radial-gradient(ellipse at 86% 88%,rgba(104,28,150,.28),transparent 50%),linear-gradient(160deg,#160308 0%,#080205 56%,#1c0309 100%);overflow:hidden}
+.auth-wrap::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%)}
+.auth-topbar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 10px;pointer-events:none}
+.auth-topbar>*{pointer-events:auto}
+.auth-shell{position:relative;z-index:2;width:100%;max-width:430px;display:grid;gap:28px;align-items:center}
+.auth-side{display:none}
+.auth-card{width:100%;background:linear-gradient(168deg,rgba(24,7,12,.94),rgba(10,4,8,.97));border:1.5px solid rgba(255,34,48,.56);border-radius:22px;padding:28px 24px 22px;box-shadow:0 28px 72px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(20px);animation:authCardIn .34s cubic-bezier(.16,1,.3,1)}
+@keyframes authCardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.auth-logo{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.auth-mark{width:52px;height:52px;border-radius:14px;background:transparent;border:0;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;box-shadow:none;overflow:visible;position:relative;flex:none}
+.auth-mark img{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px;background:transparent}
+.boot-loader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.boot-logo{width:88px;height:88px;object-fit:contain;background:transparent;border:0;box-shadow:none;animation:bootPulse 1.5s ease-in-out infinite alternate;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
+@keyframes bootPulse{from{opacity:.78;transform:scale(.96)}to{opacity:1;transform:scale(1.03)}}
+.conn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.conn-item{padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.conn-item b{display:block;font-size:12.5px;color:#fff}
+.conn-item small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.conn-item .mi{font-size:20px;flex:none}
+.conn-item.ok .mi{color:#4ade80}
+.conn-item.warn .mi{color:#f5c542}
+.conn-item.bad .mi{color:#f87171}
+.storage-box{padding:14px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
+.storage-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.storage-bar{height:10px;width:100%;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.storage-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e50914,#ff4d5a);transition:width .35s ease}
+.storage-bar.high i{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.storage-stats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:9px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.storage-stats strong{color:#fff}
+.auth-logo h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.005em;line-height:1.2}.auth-logo h1 em{font-style:normal;color:#ff3545}.auth-logo p{margin:3px 0 0;font-size:12px;color:#d6b8be}
+.auth-kicker{margin:0 0 10px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#f3a8b2;display:flex;align-items:center;gap:6px}
+.auth-kicker .mi{font-size:15px;color:#ff4555}
+.auth-desc{margin:0 0 18px;font-size:13px;line-height:1.58;color:#d4bfc5}
+.auth-desc strong{color:#fff}
+.auth-note{background:rgba(229,9,20,.13);border:1px solid rgba(255,68,82,.38);border-radius:11px;padding:10px 12px;font-size:12px;line-height:1.48;color:#ffd8dc;margin:10px 0 12px}
+.btn-google{background:linear-gradient(135deg,#e50914,#a8000f);border:1.5px solid rgba(255,95,108,.6);color:#fff;font-size:14px;font-weight:700;padding:13px 16px;min-height:48px;border-radius:12px;box-shadow:0 10px 26px rgba(229,9,20,.34);gap:10px;transition:transform .14s,filter .16s,box-shadow .16s}
+.btn-google:hover{filter:brightness(1.07);box-shadow:0 12px 30px rgba(229,9,20,.44)}.btn-google:active{transform:scale(.985)}
+.g-chip{width:24px;height:24px;border-radius:7px;background:#fff;display:inline-grid;place-items:center;flex:none}
+.auth-meta{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);font-size:12px;color:#d2bcc3;line-height:1.45}
+.auth-meta .mi{font-size:17px;color:#ff5c66;flex:none;margin-top:1px}
+.auth-meta.ready .mi{color:#4ade80}
+.auth-trust{margin:12px 0 0;font-size:11.5px;color:#bfa4ad;text-align:center}
+.auth-div{display:flex;align-items:center;gap:12px;margin:18px 0 12px;font-size:11.5px;font-weight:600;color:#ad9099}
+.auth-div::before,.auth-div::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.11)}
+.auth-alt{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden;transition:border-color .16s}
+.auth-alt[open]{border-color:rgba(255,55,70,.38)}
+.auth-alt summary{list-style:none;cursor:pointer;min-height:44px;padding:11px 14px;font-size:12.5px;font-weight:700;color:#e0ccd2;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none;transition:background .15s,color .15s}
+.auth-alt summary::-webkit-details-marker{display:none}
+.auth-alt summary:hover{color:#fff;background:rgba(255,255,255,.04)}
+.auth-alt summary .mi{transition:transform .2s;color:#ff6b76}
+.auth-alt[open] summary .mi{transform:rotate(180deg)}
+.auth-alt-body{padding:2px 14px 14px;border-top:1px solid rgba(255,255,255,.07)}
+.auth-viewer-link{display:inline-flex;align-items:center;gap:6px;margin-top:16px;font-size:12.5px;font-weight:600;color:#d6b8be;transition:color .15s}
+.auth-viewer-link:hover{color:#fff}
+.auth-viewer-link .mi{font-size:16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.inp-box{position:relative;display:flex;align-items:center;background:rgba(9,3,6,.78);border:1px solid var(--border);border-radius:11px;min-height:44px;transition:border-color .15s,box-shadow .15s}
+.inp-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,34,48,.16)}
+.inp-box .mi{padding-left:12px;color:#ff6b76;font-size:19px}
+.inp-box input,.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:10px 12px;font-size:13.5px;outline:0;color:var(--text)}
+.inp-box input{background:transparent;border:0}
+.field textarea{min-height:80px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.eye{padding:8px 12px;min-height:40px;color:var(--muted);display:grid;place-items:center}
+.eye:hover{color:#fff}
+.err-box{display:flex;align-items:flex-start;gap:8px;background:rgba(229,9,20,.16);border:1px solid rgba(255,80,92,.48);color:#ffd8dc;border-radius:11px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin:10px 0 12px}
+.err-box .mi{font-size:17px;color:#ff6b76;flex:none;margin-top:1px}
+.lang-seg{display:inline-flex;background:rgba(18,7,12,.84);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:3px;backdrop-filter:blur(12px)}
+.lang-seg button{padding:5px 10px;min-height:30px;font-size:11.5px;font-weight:700;border-radius:7px;color:#d6c0c7;transition:background .15s,color .15s}
+.lang-seg button[aria-pressed="true"]{background:linear-gradient(135deg,#e50914,#b3000f);color:#fff}
+.auth-wrap button:focus-visible,.auth-wrap a:focus-visible,.auth-wrap summary:focus-visible{outline:2px solid #ff4555;outline-offset:2px}
+@media (min-width:960px){
+  .auth-wrap{padding:80px 32px 36px}
+  .auth-shell{max-width:960px;grid-template-columns:1.05fr .95fr;gap:44px}
+  .auth-side{display:flex;flex-direction:column;gap:20px;padding:10px 8px}
+  .auth-side-logo{width:min(330px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:18px;border:1.5px solid rgba(255,40,55,.45);box-shadow:0 22px 54px rgba(0,0,0,.68)}
+  .auth-side h2{margin:0;font-size:clamp(28px,3.1vw,38px);font-weight:800;line-height:1.14;letter-spacing:-.02em;color:#fff;text-wrap:balance}
+  .auth-side h2 em{font-style:normal;color:#ff3545}
+  .auth-side p{margin:0;max-width:44ch;font-size:15px;line-height:1.65;color:#d4bfc5}
+  .auth-caps{display:grid;gap:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)}
+  .auth-cap{display:flex;align-items:center;gap:12px;font-size:13.5px;color:#f1e3e8}
+  .auth-cap .mi{font-size:19px;color:#ff4d5c;flex:none}
+  .auth-card{padding:32px 28px 24px}
+}
+@media (prefers-reduced-motion:reduce){.auth-card{animation:none}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:700;transition:opacity .15s,background .15s,border-color .15s,transform .12s;white-space:nowrap;flex-shrink:0}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4;cursor:default}
+.btn .mi{font-size:16px}
+.btn-pri{background:linear-gradient(135deg,#e50914,#b3000f);color:#fff;box-shadow:0 4px 14px rgba(229,9,20,.32)}
+.btn-sec{background:var(--surface2);border:1px solid var(--border);color:var(--text)}.btn-sec:hover{border-color:var(--border2)}
+.btn-ok{background:#4ade801a;border:1px solid #4ade804d;color:var(--ok)}
+.btn-warn{background:#f5c5421a;border:1px solid #f5c5424d;color:var(--warn)}
+.btn-bad{background:#f8717118;border:1px solid #f871714d;color:#fca5a5}
+.btn-pink{background:#fb71851c;border:1px solid #fb718555;color:#fda4af}
+.btn-sm{padding:6px 10px;font-size:11.5px;border-radius:8px;min-height:32px}
+.btn-wide{width:100%;padding:11px 16px}
+
+/* Top Header & Navigation Bar Directly Below Header */
+.shell{min-height:100dvh;width:100%;min-width:0;display:flex;flex-direction:column;overflow-x:clip}
+.hdr-wrap{position:sticky;top:0;z-index:40;width:100%;background:rgba(35,20,55,.94);backdrop-filter:blur(16px);border-bottom:1px solid rgba(160,32,240,.35)}
+.topbar{max-width:1400px;width:100%;margin:0 auto;padding:10px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar-l{display:flex;align-items:center;gap:10px;min-width:0}
+.dp-btn{position:relative;padding:0;border-radius:10px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.dp-btn .auth-mark{width:36px;height:36px;font-size:14px;border-radius:10px;border:1.5px solid var(--border2);transition:border-color .15s,transform .12s}
+.dp-btn:hover .auth-mark{border-color:var(--accent)}
+.dp-btn:active{transform:scale(.96)}
+.dp-cam{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:var(--accent2);border:1.5px solid var(--bg);display:grid;place-items:center;color:#fff;box-shadow:0 2px 6px #0009}
+.dp-cam .mi{font-size:10px}
+.brand-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--surface2);border:1.5px solid var(--border);min-width:0}
+.brand-prev{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#e50914,#5c0008);border:1px solid var(--border2);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:800;font-size:16px;color:#fff}
+.brand-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;min-width:0;overflow:hidden}
+.brand .auth-mark{width:34px;height:34px;font-size:14px;border-radius:10px;flex:none}
+.brand b{font-size:clamp(13px,3.5vw,15px);font-weight:800;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}.brand b em{font-style:normal;color:#ff4d5a}
+.topbar-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+.subnav-bar{border-top:1px solid #ffffff14;background:rgba(28,15,46,.86);width:100%}
+.subnav{max-width:1400px;width:100%;margin:0 auto;padding:6px 22px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.subnav::-webkit-scrollbar{display:none}
+.nav-tab{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;font-size:13px;font-weight:600;color:#e6ddfa;white-space:nowrap;flex-shrink:0;border:1px solid transparent;transition:background .15s,color .15s,border-color .15s}
+.nav-tab:hover{background:#ffffff12;color:#fff}
+.nav-tab.on{background:#e5091433;border-color:#ff304088;color:#fff}
+.nav-tab.on .mi{color:#ff4d5a}
+.nav-tab .cnt{font-size:11px;font-variant-numeric:tabular-nums;color:#cbbfe3;opacity:.9}
+.nav-tab.on .cnt{color:#ffc2c7;opacity:1}
+
+.content{max-width:1400px;width:100%;min-width:0;margin:0 auto;padding:20px 22px 48px;flex:1}
+
+/* Settings Side Panel */
+.sp-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:flex;justify-content:flex-start}
+.sp-drawer{width:min(360px,100vw);height:100%;background:var(--surface);border-right:1px solid var(--border2);padding:20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;box-shadow:16px 0 48px #000a}
+.sp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.sp-head h2{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sp-sec{display:flex;flex-direction:column;gap:10px}
+.sp-label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.03em;text-transform:uppercase}
+.sp-hint{margin:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lang-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:12px;background:var(--surface2);border:1.5px solid var(--border);text-align:left;transition:border-color .15s,background .15s}
+.lang-opt:hover{border-color:var(--border2)}
+.lang-opt[aria-pressed="true"]{border-color:var(--accent);background:#b66bfa20}
+.lang-opt b{font-size:13.5px;font-weight:700;color:var(--text)}
+.lang-opt small{font-size:11.5px;color:var(--muted)}
+.sp-nav{display:flex;flex-direction:column;gap:8px}
+.sp-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text);text-align:left}
+.sp-link:hover{border-color:var(--border2)}
+.sp-link-l{display:flex;align-items:center;gap:9px;min-width:0}
+.sp-link-l .mi{color:var(--accent);font-size:19px}
+
+/* Layout Cards */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:15px;min-width:0}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:var(--muted);font-size:12px;font-weight:600}
+.kpi-top .mi{width:30px;height:30px;border-radius:9px;background:#e509141f;color:var(--accent);font-size:17px;flex:none}
+.kpi strong{display:block;font-size:clamp(20px,3vw,24px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.kpi small{display:block;margin-top:3px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+.grid2>*,.kpis>*,.form-2>*,.dest-pick>*{min-width:0}
+.panel{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;min-width:0;max-width:100%}
+.panel+.panel{margin-top:14px}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;min-width:0}
+.panel-h h3{margin:0;font-size:15px;font-weight:700}
+.bar-row{margin-bottom:10px}.bar-row:last-child{margin-bottom:0}
+.bar-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:5px;font-variant-numeric:tabular-nums}.bar-meta span{color:var(--muted)}
+.bar-track{height:7px;border-radius:99px;background:#ffffff14;overflow:hidden}.bar-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e50914,#f5c542)}
+
+/* Upload & Forms */
+.dest-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.dest-opt{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface2);border:1.5px solid var(--border);text-align:left;transition:border-color .15s,background .15s;min-width:0}
+.dest-opt[aria-pressed="true"]{border-color:var(--accent);background:#b66bfa1c}
+.dest-opt.adult[aria-pressed="true"]{border-color:var(--pink);background:#fb71851c}
+.dest-opt .mi{font-size:22px;color:var(--accent);flex:none}.dest-opt.adult .mi{color:var(--pink)}
+.dest-opt b{display:block;font-size:13px}.dest-opt small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.upload-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.file-lbl{position:relative;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;background:#b66bfa22;border:1px dashed #b66bfa66;color:#e5c8ff;font-size:12px;font-weight:700;cursor:pointer;overflow:hidden}
+.file-lbl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.media-box{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px;min-width:0}
+.media-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.media-head label{margin:0;font-size:12.5px;font-weight:700;color:var(--text)}
+.src-tabs{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:2px;gap:2px}
+.src-tabs button{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;font-size:11.5px;font-weight:700;color:var(--muted);transition:background .15s,color .15s}
+.src-tabs button .mi{font-size:14px}
+.src-tabs button[aria-pressed="true"]{background:var(--accent);color:#14101d}
+.media-body{display:flex;align-items:center;gap:10px;min-width:0}
+.media-ctrl{flex:1;min-width:0}
+.cover-prev{width:46px;height:62px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--muted)}
+.cover-prev.wide{width:76px;height:48px}
+.cover-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.cat-add-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cat-add-form input{flex:1 1 200px;min-width:0;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;outline:0}
+
+/* Toolbar & Filters */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;min-width:0}
+.search-inp{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0 12px;min-width:0;flex:1 1 200px;max-width:360px}
+.search-inp .mi{color:var(--muted);font-size:19px;flex:none}.search-inp input{border:0;background:transparent;padding:9px 0;width:100%;min-width:0;outline:0;font-size:13.5px}
+.chips,.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-bottom:14px;padding-bottom:2px;max-width:100%}
+.chips::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 13px;border-radius:9px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#14101d;font-weight:700}
+.chip.adult[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#14101d}
+.tabs .chip{padding:8px 16px;font-size:13px}
+
+/* Clean Typographic Status & Single-Row Data List */
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.pink{color:var(--pink)}.st.accent{color:#dec1ff}.st.muted{color:var(--muted)}
+
+.tbl-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;padding:10px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #ffffff0d;vertical-align:middle;white-space:nowrap}
+tbody tr:hover{background:#ffffff05}
+tr:last-child td{border-bottom:0}
+.item-cell{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.thumb{width:38px;height:48px;border-radius:7px;flex:none;background:#2a2140 center/cover;border:1px solid var(--border);display:grid;place-items:center;color:var(--muted)}
+.item-cell b{display:block;font-size:13.5px;line-height:1.25;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.item-cell small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.actions{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;white-space:nowrap}
+.meta-inline{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* Health */
+.health-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:16px;margin-bottom:14px;background:#4ade8012;border:1px solid #4ade803d;min-width:0}
+.health-banner.warn{background:#f5c54212;border-color:#f5c5423d}
+.svc-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:10px 0;border-bottom:1px solid #ffffff10;font-size:13px}.svc-row:last-child{border-bottom:0}
+
+/* Modal & Switch */
+.veil{position:fixed;inset:0;z-index:100;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:100%;max-width:580px;max-height:90dvh;overflow:auto;background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:20px}
+.modal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.modal-h h3{margin:0;font-size:17px}
+.form-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.check-row{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 14px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}.check input{width:18px;height:18px;accent-color:var(--accent)}
+.sw{flex:none;width:46px;height:26px;border-radius:99px;background:#ffffff24;padding:3px;transition:background .15s}
+.sw i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}.sw[aria-checked="true"]{background:var(--accent)}.sw[aria-checked="true"] i{transform:translateX(20px)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #ffffff10}.set-row:last-child{border-bottom:0}
+.set-row>div{min-width:0;flex:1}.set-row b{display:block;font-size:13.5px}.set-row small{display:block;color:var(--muted);font-size:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:200;background:#1e182e;border:1px solid var(--border2);color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 12px 30px #000a;max-width:calc(100vw - 24px);text-align:center}
+.empty{text-align:center;padding:28px 16px;color:var(--muted);font-size:13.5px}
+.bg-checker{background-image:linear-gradient(45deg,#251d30 25%,transparent 25%),linear-gradient(-45deg,#251d30 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#251d30 75%),linear-gradient(-45deg,transparent 75%,#251d30 75%);background-size:12px 12px;background-position:0 0,0 6px,6px -6px,-6px 0;background-color:#171120}
+.soc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.soc-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border-radius:14px;background:var(--surface2);border:1.5px solid var(--border);min-width:0}
+.soc-card.off{opacity:.58}
+.soc-card-l{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.soc-ic{width:44px;height:44px;border-radius:11px;flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid var(--border)}
+.soc-ic img{width:32px;height:32px;object-fit:contain;display:block;background:transparent}
+.soc-card-l b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soc-card-l small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.preset-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.preset-btn{padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:700;background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+.preset-btn:hover{border-color:var(--border2)}
+.legal-area{min-height:170px!important;line-height:1.55}
+
+@media(max-width:960px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+  .topbar{padding:8px 14px;gap:8px}
+  .subnav{padding:5px 14px;gap:4px}
+  .nav-tab{padding:7px 10px;font-size:12px;gap:5px}
+  .content{padding:14px 14px 36px}
+  .panel{padding:14px;border-radius:14px}
+  .kpi{padding:12px}
+  .form-2,.dest-pick{grid-template-columns:minmax(0,1fr)}
+  .search-inp{max-width:100%;flex:1 1 100%}
+  .hide-xs{display:none}
+  .modal{padding:16px;border-radius:14px}
+  th,td{padding:9px 10px}
+}
+@media(max-width:380px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/firebaseBridge.ts"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
+<script>
+const {useState,useEffect,useCallback,useMemo,useRef}=React,html=htm.bind(React.createElement);
+const I=({n,cls="",style})=>html`<span className=${cls?"mi "+cls:"mi"} style=${style} aria-hidden="true">${n}</span>`;
+
+const safeMedia=u=>{
+  if(!u)return"";
+  if(String(u).startsWith("/uploads/"))return u;
+  try{const p=new URL(u);return p.protocol==="https:"||p.protocol==="http:"?p.href:""}catch(e){return""}
+};
+const safeLink=u=>{try{const p=new URL(u);return p.protocol==="https:"||p.protocol==="http:"?p.href:""}catch(e){return""}};
+const fmtDate=iso=>{if(!iso)return"—";try{return new Date(iso).toLocaleDateString()}catch(e){return"—"}};
+const fmtClock=sec=>{const s=Math.max(0,Number(sec)||0),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;return `${h}h ${m}m ${r}s`};
+const remSub=(iso,nowMs=Date.now())=>{
+  if(!iso)return{active:false,expired:false,days:0,hours:0,mins:0};
+  const ms=new Date(iso).getTime()-nowMs;
+  if(Number.isNaN(ms)||ms<=0)return{active:false,expired:true,days:0,hours:0,mins:0};
+  return{active:true,expired:false,days:Math.floor(ms/86400000),hours:Math.floor((ms%86400000)/3600000),mins:Math.floor((ms%3600000)/60000)};
+};
+const readLang=()=>{try{return localStorage.getItem("kambo-admin-lang")||"en"}catch(e){return"en"}};
+
+async function autoRemoveIconBg(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Invalid image"));i.src=url});
+    const maxDim=256;
+    const scale=Math.min(1,maxDim/Math.max(img.naturalWidth||1,img.naturalHeight||1));
+    const w=Math.max(8,Math.round((img.naturalWidth||64)*scale));
+    const h=Math.max(8,Math.round((img.naturalHeight||64)*scale));
+    const cv=document.createElement("canvas");
+    cv.width=w;cv.height=h;
+    const ctx=cv.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(img,0,0,w,h);
+    const id=ctx.getImageData(0,0,w,h),d=id.data;
+    const totalBorder=w*2+Math.max(0,h-2)*2;
+    let transparentBorder=0,rSum=0,gSum=0,bSum=0,opCount=0;
+    const samplePx=idx=>{
+      const a=d[idx*4+3];
+      if(a<128){transparentBorder++;return}
+      rSum+=d[idx*4];gSum+=d[idx*4+1];bSum+=d[idx*4+2];opCount++;
+    };
+    for(let x=0;x<w;x++){samplePx(x);if(h>1)samplePx((h-1)*w+x)}
+    for(let y=1;y<h-1;y++){samplePx(y*w);if(w>1)samplePx(y*w+w-1)}
+    const alreadyTrans=transparentBorder>totalBorder*0.42;
+    if(!alreadyTrans&&opCount>0){
+      const bgR=rSum/opCount,bgG=gSum/opCount,bgB=bSum/opCount;
+      const distBg=i=>{const o=i*4;return Math.hypot(d[o]-bgR,d[o+1]-bgG,d[o+2]-bgB)};
+      const vis=new Uint8Array(w*h),q=new Int32Array(w*h);
+      let qh=0,qt=0;
+      const pushEdge=i=>{if(!vis[i]&&(d[i*4+3]<128||distBg(i)<=58)){vis[i]=1;q[qt++]=i}};
+      for(let x=0;x<w;x++){pushEdge(x);if(h>1)pushEdge((h-1)*w+x)}
+      for(let y=1;y<h-1;y++){pushEdge(y*w);if(w>1)pushEdge(y*w+w-1)}
+      while(qh<qt){
+        const cur=q[qh++],cx=cur%w,cy=(cur/w)|0;
+        const nbs=[];
+        if(cx>0)nbs.push(cur-1);
+        if(cx<w-1)nbs.push(cur+1);
+        if(cy>0)nbs.push(cur-w);
+        if(cy<h-1)nbs.push(cur+w);
+        for(let k=0;k<nbs.length;k++){
+          const nb=nbs[k];
+          if(!vis[nb]&&(d[nb*4+3]<128||distBg(nb)<=52)){vis[nb]=1;q[qt++]=nb}
+        }
+      }
+      for(let i=0;i<w*h;i++){
+        if(vis[i]){
+          d[i*4+3]=0;
+        }else if(d[i*4+3]>0){
+          const cx=i%w,cy=(i/w)|0;
+          const touch=(cx>0&&vis[i-1])||(cx<w-1&&vis[i+1])||(cy>0&&vis[i-w])||(cy<h-1&&vis[i+w]);
+          if(touch){
+            const dist=distBg(i);
+            if(dist<82)d[i*4+3]=Math.max(0,Math.min(d[i*4+3],Math.round(((dist-40)/42)*255)));
+          }
+        }
+      }
+      ctx.putImageData(id,0,0);
+    }
+    let minX=w,minY=h,maxX=-1,maxY=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(d[(y*w+x)*4+3]>12){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+    }
+    const outCv=document.createElement("canvas");
+    if(maxX<minX||maxY<minY){
+      outCv.width=w;outCv.height=h;
+      outCv.getContext("2d").drawImage(cv,0,0);
+    }else{
+      const cw=maxX-minX+1,ch=maxY-minY+1,side=Math.max(cw,ch);
+      const pad=Math.max(4,Math.round(side*0.08));
+      const box=Math.min(256,side+pad*2);
+      const drawScale=(box-pad*2)/side;
+      outCv.width=box;outCv.height=box;
+      const dw=cw*drawScale,dh=ch*drawScale;
+      outCv.getContext("2d").drawImage(cv,minX,minY,cw,ch,(box-dw)/2,(box-dh)/2,dw,dh);
+    }
+    const blob=await new Promise(res=>outCv.toBlob(res,"image/png"));
+    if(!blob)return file;
+    const base=(file.name||"social-icon").replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"-")||"icon";
+    return new File([blob],`${base}-nobg.png`,{type:"image/png"});
+  }finally{URL.revokeObjectURL(url)}
+}
+
+function AuthScreen({lang,setLang,onAuthed,isInstalled=false,onInstall=null}){
+  const x=(sw,en)=>lang==="sw"?sw:en;
+  const [status,setStatus]=useState({loading:true,needsSetup:false});
+  const [name,setName]=useState("Admin"),[email,setEmail]=useState(""),[pass,setPass]=useState(""),[pass2,setPass2]=useState("");
+  const [showP,setShowP]=useState(false),[busy,setBusy]=useState(false),[err,setErr]=useState("");
+  const [fbReady,setFbReady]=useState(()=>!!window.KamboFirebase);
+
+  useEffect(()=>{
+    fetch("/api/admin/auth/status").then(r=>r.json()).then(d=>setStatus({loading:false,needsSetup:!!d.needsSetup})).catch(()=>setStatus({loading:false,needsSetup:false}));
+    const onReady=()=>setFbReady(true);
+    addEventListener("kambo-firebase-ready",onReady);
+    return()=>removeEventListener("kambo-firebase-ready",onReady);
+  },[]);
+
+  const submit=async e=>{
+    e.preventDefault();setErr("");
+    const em=email.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){setErr(x("Weka barua pepe sahihi ya Admin.","Enter a valid admin email."));return}
+    if(status.needsSetup){
+      if(pass.length<8){setErr(x("Neno la siri liwe na angalau herufi 8.","Password must be at least 8 characters."));return}
+      if(pass!==pass2){setErr(x("Maneno ya siri hayafanani.","Passwords do not match."));return}
+    }else if(!pass){setErr(x("Weka neno la siri.","Enter your password."));return}
+    setBusy(true);
+    try{
+      const r=await fetch(status.needsSetup?"/api/admin/auth/setup":"/api/admin/auth/login",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(status.needsSetup?{name:name.trim()||"Admin",email:em,password:pass}:{email:em,password:pass})
+      });
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){setErr(d.error||x("Imeshindikana kuingia.","Sign in failed."));return}
+      onAuthed(d.admin,d.token,false,null);
+    }catch(ex){setErr(x("Imeshindikana kuwasiliana na server.","Could not reach server."))}
+    finally{setBusy(false)}
+  };
+
+  const googleAdmin=async()=>{
+    setErr("");
+    const fb=window.KamboFirebase;
+    if(!fb){setErr(x("Firebase bado inapakia... subiri sekunde moja kisha jaribu tena.","Firebase SDK is still loading... wait a second and try again."));return}
+    setBusy(true);
+    try{
+      const res=await fb.signInGoogle();
+      const ok=await fb.isFirebaseAdmin(res.user);
+      if(!ok){
+        setErr(x("Akaunti hii haina ruhusa ya Admin ("+res.user.email+"). Tumia akaunti ya mmiliki (blizzkonami@gmail.com).","Not authorized as Admin ("+res.user.email+"). Use the owner account (blizzkonami@gmail.com)."));
+        await fb.signOutGoogle();
+        return;
+      }
+      onAuthed({name:res.user.displayName||"Admin",email:res.user.email},"",true,res.user);
+    }catch(ex){
+      if(ex?.code==="auth/unauthorized-domain"){
+        setErr(x("Domain hii ("+location.hostname+") haijaongezwa kwenye Firebase Authorized Domains. Iongeze kwenye Firebase Console -> Authentication -> Settings.","This domain ("+location.hostname+") is not listed in Firebase Authorized Domains. Add it in Firebase Console -> Authentication -> Settings."));
+      }else if(ex?.code!=="auth/popup-closed-by-user"){
+        setErr(ex?.message||x("Imeshindikana kuingia kwa Google.","Google sign-in failed."));
+      }
+    }finally{setBusy(false)}
+  };
+
+  return html`<div className="auth-wrap">
+    <div className="auth-topbar">
+      ${!isInstalled&&onInstall?html`<button type="button" className="btn btn-sec btn-sm" onClick=${onInstall}><${I} n="install_mobile"/>${x("Weka App","Install App")}</button>`:html`<span/>`}
+      <div className="lang-seg" role="group" aria-label=${x("Chagua lugha","Select language")}>${[["sw","SW"],["en","EN"]].map(([v,l])=>html`<button key=${v} type="button" aria-pressed=${lang===v} onClick=${()=>setLang(v)}>${l}</button>`)}</div>
+    </div>
+    <div className="auth-shell">
+      <aside className="auth-side" aria-label="Kambo Brand Tv Admin Studio">
+        <img className="auth-side-logo" src="/kambo-logo-full.jpg" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>
+        <h2>${x(html`Kituo cha <em>Admin Studio</em>`,html`Control center for <em>Kambo Brand Tv</em>`)}</h2>
+        <p>${x("Dhibiti filamu, tamthilia, watumiaji, mipango ya malipo, matangazo na arifa za moja kwa moja kwenye Kambo Brand Tv.","Manage movies, series, viewers, subscription plans, ads, and live alerts across Kambo Brand Tv.")}</p>
+        <div className="auth-caps">
+          <div className="auth-cap"><${I} n="cloud_sync"/><span>${x("Usawazishaji wa moja kwa moja wa Firestore","Direct live Firestore synchronization")}</span></div>
+          <div className="auth-cap"><${I} n="shield"/><span>${x("Ulinzi wa akaunti ya mmiliki pekee","Protected owner-only access verification")}</span></div>
+          <div className="auth-cap"><${I} n="video_library"/><span>${x("Upakiaji wa video na mabango kupitia R2","Fast video and poster uploads via R2")}</span></div>
+        </div>
+      </aside>
+      <div className="auth-card">
+        <div className="auth-logo">
+          <div className="auth-mark"><img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/></div>
+          <div>
+            <h1>Kambo Brand <em>Tv</em></h1>
+            <p>${x("Admin Studio · Kituo salama","Admin Studio · Protected workspace")}</p>
+          </div>
+        </div>
+        <p className="auth-kicker"><${I} n="verified_user"/><span>${x("Firestore Cloud Sync · Mmiliki Pekee","Firestore Cloud Sync · Owner Only")}</span></p>
+        <p className="auth-desc">${x(
+          html`Ingia kwa akaunti ya Google ya mmiliki (<strong>blizzkonami@gmail.com</strong>) ili mabadiliko yako yote yasync moja kwa moja na Video App.`,
+          html`Sign in with the owner Google account (<strong>blizzkonami@gmail.com</strong>) so every update syncs directly with the Video App.`
+        )}</p>
+        ${err&&html`<div className="err-box" role="alert"><${I} n="error_outline"/><span>${err}</span></div>`}
+        <button type="button" className="btn btn-google btn-wide" disabled=${busy} onClick=${googleAdmin}>
+          <span className="g-chip" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09a6.97 6.97 0 0 1 0-4.18V7.07H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.93l3.66-2.84z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+          </span>
+          <span>${busy?x("Inaingia...","Signing in..."):x("Ingia kwa Google (Cloud Sync)","Continue with Google")}</span>
+        </button>
+        <div className=${"auth-meta"+(fbReady?" ready":"")}>
+          <${I} n=${fbReady?"cloud_done":"cloud_sync"}/>
+          <span>${fbReady
+            ?x("Firebase iko tayari. Utaanza kuhariri data halisi za Firestore mara moja.","Firebase is ready. You will edit live Firestore data right away.")
+            :x("Inapakia muunganisho wa Firebase...","Connecting to Firebase...")}</span>
+        </div>
+        <div className="auth-div">${x("au njia ya akiba","or backup access")}</div>
+        <details className="auth-alt">
+          <summary><span>${x("Server Email & Password (Dharura)","Server Email & Password (Backup)")}</span><${I} n="expand_more"/></summary>
+          <form className="auth-alt-body" onSubmit=${submit} noValidate>
+            ${status.loading?html`<p className="empty" style=${{padding:"10px 0"}}>${x("Inapakia...","Loading...")}</p>`:html`<div>
+              ${status.needsSetup&&html`<div className="auth-note">${x("Sanidi akaunti ya akiba ya server Admin (haitasync Firestore hadi uingie kwa Google).","Create a backup server Admin login (Firestore sync still requires Google sign-in).")}</div>`}
+              ${!status.needsSetup&&html`<div className="auth-note">${x("Hii ni kwa dharura tu — data za server memory zinaweza kutofautiana na Firestore.","Emergency backup only — server memory can differ from live Firestore.")}</div>`}
+              ${status.needsSetup&&html`<div className="field"><label>${x("Jina la Admin","Admin name")}</label><div className="inp-box"><${I} n="badge"/><input type="text" value=${name} onChange=${e=>setName(e.target.value)} maxLength=${60}/></div></div>`}
+              <div className="field"><label>${x("Barua pepe ya Admin","Admin email")}</label><div className="inp-box"><${I} n="admin_panel_settings"/><input type="email" value=${email} onChange=${e=>setEmail(e.target.value)} maxLength=${120}/></div></div>
+              <div className="field"><label>${x("Neno la siri","Password")}</label><div className="inp-box"><${I} n="lock"/><input type=${showP?"text":"password"} value=${pass} onChange=${e=>setPass(e.target.value)} maxLength=${128}/><button type="button" className="eye" aria-label=${showP?x("Ficha neno la siri","Hide password"):x("Onyesha neno la siri","Show password")} onClick=${()=>setShowP(v=>!v)}><${I} n=${showP?"visibility_off":"visibility"}/></button></div></div>
+              ${status.needsSetup&&html`<div className="field"><label>${x("Thibitisha neno la siri","Confirm password")}</label><div className="inp-box"><${I} n="verified_user"/><input type=${showP?"text":"password"} value=${pass2} onChange=${e=>setPass2(e.target.value)} maxLength=${128}/></div></div>`}
+              <button type="submit" className="btn btn-sec btn-wide" disabled=${busy}>${busy?x("Subiri...","Please wait..."):status.needsSetup?x("Hifadhi na Ingia Server","Create Server Admin"):x("Ingia Server Admin","Sign in with Server Admin")}</button>
+            </div>`}
+          </form>
+        </details>
+        <p className="auth-trust">${x("Firestore Sync · Ulinzi wa Mmiliki · R2 Media","Firestore Sync · Owner Only · R2 Media")}</p>
+        <div style=${{textAlign:"center"}}><a className="auth-viewer-link" href="/"><${I} n="arrow_back"/><span>${x("Fungua App ya Watazamaji","Open viewer app")}</span></a></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function MediaField({label,value,onChange,kind="image",accept,placeholder,lang,uploadFile,onBusy}){
+  const x=(sw,en)=>lang==="sw"?sw:en;
+  const [mode,setMode]=useState(()=>value&&String(value).startsWith("/uploads/")?"device":"url");
+  const [busy,setBusy]=useState(false),[err,setErr]=useState("");
+  const pick=async e=>{
+    const file=e.target.files?.[0];e.target.value="";if(!file)return;
+    setErr("");setBusy(true);if(onBusy)onBusy(true);
+    try{
+      const res=await uploadFile(file);
+      if(res.error){setErr(res.error);return}
+      onChange(res.url);
+      setMode("device");
+    }finally{setBusy(false);if(onBusy)onBusy(false)}
+  };
+  const cleanUrl=safeMedia(value);
+  return html`<div className="media-box">
+    <div className="media-head">
+      <label>${label}</label>
+      <div className="src-tabs" role="group" aria-label=${label}>
+        <button type="button" aria-pressed=${mode==="url"} onClick=${()=>setMode("url")}><${I} n="link"/>${x("Weka URL","Paste URL")}</button>
+        <button type="button" aria-pressed=${mode==="device"} onClick=${()=>setMode("device")}><${I} n="smartphone"/>${x("Kutoka Device","From Device")}</button>
+      </div>
+    </div>
+    <div className="media-body">
+      ${kind==="image"&&html`<div className="cover-prev">${cleanUrl?html`<img src=${cleanUrl} alt=""/>`:html`<${I} n="image"/>`}</div>`}
+      ${kind==="wide-image"&&html`<div className="cover-prev wide">${cleanUrl?html`<img src=${cleanUrl} alt=""/>`:html`<${I} n="image"/>`}</div>`}
+      <div className="media-ctrl">
+        ${mode==="url"
+          ?html`<div style=${{display:"flex",gap:"6px",alignItems:"center"}}>
+              <input type="text" style=${{width:"100%",background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:"10px",padding:"9px 11px",fontSize:"13px",outline:0}} value=${value||""} onChange=${e=>onChange(e.target.value)} placeholder=${placeholder}/>
+              ${value&&html`<button type="button" className="btn btn-sec btn-sm" onClick=${()=>onChange("")} aria-label=${x("Futa","Clear")}>✕</button>`}
+            </div>`
+          :html`<div className="upload-box" style=${{marginTop:0}}>
+              <label className="file-lbl"><${I} n="cloud_upload"/>${busy?x("Inapakia...","Uploading..."):x("Chagua Faili Kutoka Kwenye Simu/PC","Choose File from Device")}<input type="file" accept=${accept} onChange=${pick}/></label>
+              ${value&&html`<span className="st ok"><${I} n="check_circle" style=${{fontSize:"15px"}}/>${String(value).startsWith("/uploads/")?x("Imepakiwa","Uploaded"):x("Iko tayari","Ready")}</span>`}
+              ${value&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>onChange("")}>${x("Ondoa","Clear")}</button>`}
+            </div>`}
+        ${mode==="device"&&value&&html`<small style=${{display:"block",marginTop:"5px",color:"var(--muted)",fontSize:"11px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>${value}</small>`}
+        ${mode==="url"&&cleanUrl&&kind==="video"&&html`<small style=${{display:"inline-flex",alignItems:"center",gap:"4px",marginTop:"5px",color:"var(--ok)",fontSize:"11.5px",fontWeight:700}}><${I} n="check_circle" style=${{fontSize:"14px"}}/>${x("Link ya video iko tayari","Video URL ready")}</small>`}
+        ${err&&html`<div className="err-box" style=${{margin:"6px 0 0"}}>${err}</div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function ContentForm({item,categories,lang,uploadFile,onSave,onCancel}){
+  const x=(sw,en)=>lang==="sw"?sw:en;
+  const initPrice=item?(Number(item.price)>0?String(item.price):(item.premium?"2000":"")):"";
+  const initPreview=item&&Number(item.previewSeconds)>0?String(Math.round(Number(item.previewSeconds))):"";
+  const [f,setF]=useState(()=>({
+    title:item?.title||"",
+    adult:!!item?.adult,
+    category:item?.category||(categories[0]||"Films"),
+    genre:item?.genre||"",
+    year:item?.year||new Date().getFullYear(),
+    rating:item?.rating||"PG-13",
+    quality:item?.quality||"HD",
+    duration:item?.duration||"",
+    thumbnail:item?.thumbnail||"",
+    videoUrl:item?.videoUrl||"",
+    subtitleUrl:item?.subtitleUrl||"",
+    subtitleLang:item?.subtitleLang||"sw",
+    description:item?.description||"",
+    price:initPrice,
+    previewSeconds:initPreview,
+    currency:item?.currency||"TZS",
+    featured:!!item?.featured,
+  }));
+  const [upBusyCount,setUpBusyCount]=useState(0),[err,setErr]=useState(""),[busy,setBusy]=useState(false);
+  const up=(k,v)=>setF(o=>({...o,[k]:v}));
+  const onMediaBusy=b=>setUpBusyCount(n=>Math.max(0,n+(b?1:-1)));
+  const numPrice=Number(f.price)>0?Math.round(Number(f.price)):0;
+  const numPreview=Number(f.previewSeconds)>0?Math.min(3600,Math.round(Number(f.previewSeconds))):0;
+
+  const submit=async e=>{
+    e.preventDefault();setErr("");
+    if(f.title.trim().length<2){setErr(x("Weka jina la video.","Please enter a title."));return}
+    setBusy(true);
+    const payload={
+      ...f,
+      price:numPrice,
+      previewSeconds:numPreview,
+      premium:numPrice>0,
+      category:f.adult?"18+ Adult":f.category,
+      rating:f.adult?"18+":f.rating
+    };
+    const res=await onSave(payload,item?.id);
+    setBusy(false);
+    if(res&&res.error)setErr(res.error);
+    else if(!item){
+      setF({title:"",adult:false,category:categories[0]||"Films",genre:"",year:new Date().getFullYear(),rating:"PG-13",quality:"HD",duration:"",thumbnail:"",videoUrl:"",subtitleUrl:"",subtitleLang:"sw",description:"",price:"",previewSeconds:"",currency:"TZS",featured:false});
+    }else if(onCancel)onCancel();
+  };
+
+  return html`<form onSubmit=${submit}>
+    <div className="field"><label>${x("Mahali Video Itakapokwenda (Destination)","Publish Destination")}</label>
+      <div className="dest-pick">
+        <button type="button" className="dest-opt" aria-pressed=${!f.adult} onClick=${()=>up("adult",false)}>
+          <${I} n="video_library"/><div><b>${x("Category ya Kawaida","Normal Category")}</b><small>${x("Inaonekana Home & makundi ya kawaida","Published on Home & standard categories")}</small></div>
+        </button>
+        <button type="button" className="dest-opt adult" aria-pressed=${f.adult} onClick=${()=>up("adult",true)}>
+          <${I} n="18_up_rating"/><div><b>${x("Ukurasa wa 18+ (18+ Page)","18+ Page Only")}</b><small>${x("Itatumwa moja kwa moja kwenye 18+ Page","Routes automatically to the 18+ page")}</small></div>
+        </button>
+      </div>
+    </div>
+    <div className="form-2">
+      <div className="field"><label>${x("Jina la Video / Filamu","Video Title")}</label><input value=${f.title} onChange=${e=>up("title",e.target.value)} maxLength=${120} placeholder=${x("Mfano: Safari ya Pwani","e.g. Coastal Journey")}/></div>
+      ${!f.adult
+        ?html`<div className="field"><label>${x("Chagua Category","Select Category")}</label><select value=${f.category} onChange=${e=>up("category",e.target.value)}>${categories.map(c=>html`<option key=${c} value=${c}>${c}</option>`)}</select></div>`
+        :html`<div className="field"><label>${x("Aina ya 18+ (Sub-genre)","18+ Sub-genre")}</label><input value=${f.genre} onChange=${e=>up("genre",e.target.value)} maxLength=${80} placeholder="Thriller / Drama / Crime"/></div>`}
+    </div>
+    <div className="form-2">
+      ${!f.adult&&html`<div className="field"><label>${x("Aina (Genre)","Genre")}</label><input value=${f.genre} onChange=${e=>up("genre",e.target.value)} maxLength=${80} placeholder="Action / Drama"/></div>`}
+      <div className="field"><label>${x("Ubora (Quality)","Quality")}</label><select value=${f.quality} onChange=${e=>up("quality",e.target.value)}>${["360p","480p","720p","HD","1080p","4K"].map(q=>html`<option key=${q} value=${q}>${q}</option>`)}</select></div>
+      <div className="field"><label>${x("Mwaka","Year")}</label><input type="number" min="1950" max="2100" value=${f.year} onChange=${e=>up("year",e.target.value)}/></div>
+      <div className="field"><label>${x("Muda (mfano 1h 45m)","Duration")}</label><input value=${f.duration} onChange=${e=>up("duration",e.target.value)} maxLength=${32} placeholder="1h 45m"/></div>
+    </div>
+    <div className="form-2">
+      <div className="field">
+        <label>${x("Bei ya Video (Acha wazi au 0 = BURE)","Video Price (Leave empty or 0 = Free)")}</label>
+        <input type="number" min="0" value=${f.price} onChange=${e=>up("price",e.target.value)} placeholder=${x("0 au acha wazi kwa Bure","0 or blank for Free")}/>
+      </div>
+      <div className="field">
+        <label>${x("Sarafu & Hali ya Malipo","Currency & Access")}</label>
+        <div style=${{display:"flex",gap:"8px",alignItems:"center"}}>
+          <select style=${{maxWidth:"110px"}} value=${f.currency} onChange=${e=>up("currency",e.target.value)}><option value="TZS">TZS</option><option value="KES">KES</option><option value="USD">USD</option></select>
+          <span className=${"st "+(numPrice>0?"warn":"ok")}>${numPrice>0?`${x("Ya kulipia","Paid")}: ${numPrice.toLocaleString()} ${f.currency}`:x("BURE (Free Video)","Free — No Price Set")}</span>
+        </div>
+      </div>
+    </div>
+    <div className="form-2">
+      <div className="field">
+        <label>${x("Muda wa Preview (sekunde — 0/wazi = tumia default)","Preview Time (seconds — 0/blank = global default)")}</label>
+        <input type="number" min="0" max="3600" value=${f.previewSeconds} onChange=${e=>up("previewSeconds",e.target.value)} placeholder=${x("Mfano: 15 (sekunde)","e.g. 15 (seconds)")}/>
+      </div>
+      <div className="field">
+        <label>${x("Chagua haraka muda wa preview","Quick Preview Presets")}</label>
+        <div style=${{display:"flex",gap:"6px",flexWrap:"wrap",alignItems:"center"}}>
+          ${[0,10,15,30,60].map(sec=>html`<button key=${sec} type="button" className="chip" aria-pressed=${numPreview===sec} onClick=${()=>up("previewSeconds",sec?String(sec):"")}>${sec?sec+"s":x("Default","Default")}</button>`)}
+        </div>
+      </div>
+    </div>
+    <${MediaField}
+      label=${x("Video (.mp4 / .webm / .mov) — URL au Kutoka Device","Video Source — URL or Upload from Device")}
+      value=${f.videoUrl}
+      onChange=${v=>up("videoUrl",v)}
+      kind="video"
+      accept="video/*,.mp4,.webm,.mov,.m4v,.mkv"
+      placeholder="https://cdn.example.com/movie.mp4"
+      lang=${lang}
+      uploadFile=${uploadFile}
+      onBusy=${onMediaBusy}
+    />
+    <${MediaField}
+      label=${x("Cover / Poster ya Movie — URL ya Picha au Kutoka Device","Movie Cover / Poster — Image URL or Upload from Device")}
+      value=${f.thumbnail}
+      onChange=${v=>up("thumbnail",v)}
+      kind="image"
+      accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif"
+      placeholder="https://cdn.example.com/cover.jpg"
+      lang=${lang}
+      uploadFile=${uploadFile}
+      onBusy=${onMediaBusy}
+    />
+    <${MediaField}
+      label=${x("Subtitles (.vtt) — URL au Kutoka Device (hiari)","Subtitles (.vtt) — URL or Upload from Device (optional)")}
+      value=${f.subtitleUrl}
+      onChange=${v=>up("subtitleUrl",v)}
+      kind="file"
+      accept=".vtt,text/vtt"
+      placeholder="https://cdn.example.com/subtitles.vtt"
+      lang=${lang}
+      uploadFile=${uploadFile}
+      onBusy=${onMediaBusy}
+    />
+    <div className="field"><label>${x("Maelezo mafupi","Description")}</label><textarea value=${f.description} onChange=${e=>up("description",e.target.value)} maxLength=${1000}/></div>
+    <div className="check-row">
+      <label className="check"><input type="checkbox" checked=${f.featured} onChange=${e=>up("featured",e.target.checked)}/>${x("Onyesha juu (Featured)","Featured")}</label>
+    </div>
+    ${upBusyCount>0&&html`<div className="auth-note">${x("Inapakia faili... tafadhali subiri.","Uploading file... please wait.")}</div>`}
+    ${err&&html`<div className="err-box">${err}</div>`}
+    <div style=${{display:"flex",justifyContent:"flex-end",gap:"8px"}}>
+      ${onCancel&&html`<button type="button" className="btn btn-sec" onClick=${onCancel}>${x("Ghairi","Cancel")}</button>`}
+      <button type="submit" className="btn btn-pri" disabled=${busy||upBusyCount>0}><${I} n="publish"/>${busy?x("Inapakia...","Saving..."):item?x("Hifadhi Mabadiliko","Save Changes"):(f.adult?x("Chapisha kwenye 18+ Page","Publish to 18+ Page"):x("Chapisha Video","Publish Video"))}</button>
+    </div>
+  </form>`;
+}
+
+function AdminApp(){
+  const [lang,setLangRaw]=useState(readLang);
+  const setLang=v=>{setLangRaw(v);try{localStorage.setItem("kambo-admin-lang",v)}catch(e){}};
+  useEffect(()=>{document.documentElement.lang=lang},[lang]);
+  const x=(sw,en)=>lang==="sw"?sw:en;
+
+  const [booting,setBooting]=useState(true),[openPreview,setOpenPreview]=useState(false);
+  const [fbUser,setFbUser]=useState(null),[fbAdmin,setFbAdmin]=useState(false),[fbNeedsSeed,setFbNeedsSeed]=useState(false);
+  const [admin,setAdmin]=useState(null),[token,setToken]=useState("");
+  const [tab,setTab]=useState("dashboard"),[sidePanel,setSidePanel]=useState(false);
+  const [stats,setStats]=useState(null),[items,setItems]=useState([]),[cats,setCats]=useState([]),[catObjs,setCatObjs]=useState([]),[users,setUsers]=useState([]),[plans,setPlans]=useState([]),[health,setHealth]=useState(null),[ads,setAds]=useState([]),[notes,setNotes]=useState([]),[socialLinks,setSocialLinks]=useState([]),[settings,setSettings]=useState(null);
+  const settingsSavedRef=useRef({appName:"",appIcon:""});
+  const [q,setQ]=useState(""),[catF,setCatF]=useState("All"),[uq,setUq]=useState(""),[uFilter,setUFilter]=useState("all");
+  const [editItem,setEditItem]=useState(null),[newCat,setNewCat]=useState(""),[editCat,setEditCat]=useState(null);
+  const [confirmDel,setConfirmDel]=useState(""),[editUserModal,setEditUserModal]=useState(null),[newUserModal,setNewUserModal]=useState(false),[nu,setNu]=useState({name:"",email:"",password:"",role:"user",days:"30",planName:"Monthly"});
+  const [planModal,setPlanModal]=useState(null),[adModal,setAdModal]=useState(null),[socialModal,setSocialModal]=useState(null),[socAutoBg,setSocAutoBg]=useState(true),[socUploadBusy,setSocUploadBusy]=useState(false),[anSubTab,setAnSubTab]=useState("ads"),[pingMs,setPingMs]=useState(null);
+  const [noteForm,setNoteForm]=useState({title:"",message:"",type:"release",audience:"all",pinAnnouncement:true});
+  const [brandModal,setBrandModal]=useState(null),[brandBusy,setBrandBusy]=useState(false);
+  const [toast,setToast]=useState(""),[busy,setBusy]=useState(false),[nowMs,setNowMs]=useState(()=>Date.now());
+  const [notifPerm,setNotifPerm]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
+  const [installPrompt,setInstallPrompt]=useState(null);
+  const [isInstalled,setIsInstalled]=useState(()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
+  const [installHelp,setInstallHelp]=useState(false);
+
+  const say=m=>{setToast(m);clearTimeout(window.__admT);window.__admT=setTimeout(()=>setToast(""),2800)};
+
+  const connectGoogleAdmin=async()=>{
+    const fb=window.KamboFirebase;
+    if(!fb){say(x("Firebase bado inapakia...","Firebase SDK loading..."));return}
+    try{
+      const res=await fb.signInGoogle();
+      const ok=await fb.isFirebaseAdmin(res.user);
+      if(!ok){
+        say(x("Akaunti hii haina ruhusa ya Admin ("+res.user.email+").","Not authorized as Admin ("+res.user.email+")."));
+        await fb.signOutGoogle();
+        return;
+      }
+      setFbUser(res.user);setFbAdmin(true);
+      setAdmin({name:res.user.displayName||"Admin",email:res.user.email});
+      say(x("Firebase Firestore imeunganishwa!","Connected to Firebase Firestore!"));
+    }catch(ex){
+      if(ex?.code!=="auth/popup-closed-by-user")say(ex?.message||x("Imeshindikana kuingia kwa Google.","Google sign-in failed."));
+    }
+  };
+
+  useEffect(()=>{
+    let unsub=()=>{};
+    let done=false;
+    const fallback=setTimeout(()=>{if(!done)setBooting(false)},1200);
+    const attach=()=>{
+      const fb=window.KamboFirebase;
+      if(!fb||typeof fb.onAuth!=="function")return;
+      unsub();
+      unsub=fb.onAuth(async u=>{
+        setFbUser(u||null);
+        if(u){
+          const ok=await fb.isFirebaseAdmin(u);
+          setFbAdmin(ok);
+          if(ok){setOpenPreview(false);setAdmin({name:u.displayName||"Admin",email:u.email})}
+        }else{
+          setFbAdmin(false);
+        }
+        done=true;
+        clearTimeout(fallback);
+        setBooting(false);
+      });
+    };
+    attach();
+    addEventListener("kambo-firebase-ready",attach);
+    return()=>{clearTimeout(fallback);removeEventListener("kambo-firebase-ready",attach);unsub()};
+  },[]);
+
+  const fireSystemNotify=useCallback(async(title,body,url="/")=>{
+    if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
+    const icon=safeMedia(settings?.appIcon||settings?.adminDp)||"/pwa-192x192.png";
+    try{
+      if(navigator.serviceWorker){
+        const reg=await navigator.serviceWorker.getRegistration();
+        if(reg&&reg.showNotification){await reg.showNotification(title,{body,icon,badge:"/pwa-192x192.png",data:{url}});return}
+      }
+      new Notification(title,{body,icon});
+    }catch(e){}
+  },[settings?.appIcon,settings?.adminDp]);
+
+  const requestAdminNotify=async()=>{
+    if(typeof Notification==="undefined"){setNotifPerm("unsupported");say(x("Kivinjari hiki hakiruhusu arifa.","Browser notifications are not supported here."));return}
+    try{
+      const perm=await Notification.requestPermission();
+      setNotifPerm(perm);
+      if(perm==="granted"){
+        say(x("Arifa zimewashwa!","Notifications enabled!"));
+        fireSystemNotify("KAMBO BRAND ADMIN",x("Sasa utapokea arifa moja kwa moja kwenye kifaa chako.","You will now receive live device notifications."),"/");
+      }else if(perm==="denied"){
+        say(x("Arifa zimezuiwa kwenye mipangilio ya kivinjari.","Notifications blocked in browser settings."));
+      }
+    }catch(e){say(x("Imeshindikana kuomba ruhusa ya arifa.","Could not request notification permission."))}
+  };
+
+  const triggerInstall=async()=>{
+    if(installPrompt){
+      await installPrompt.prompt();
+      const ch=await installPrompt.userChoice.catch(()=>({}));
+      if(ch&&ch.outcome==="accepted"){setIsInstalled(true);setInstallPrompt(null);say(x("App imewekwa!","App installed!"));return}
+    }
+    setInstallHelp(true);
+  };
+
+  useEffect(()=>{
+    if(navigator.serviceWorker){navigator.serviceWorker.register("/admin-sw.js").catch(()=>{})}
+    const onBip=e=>{e.preventDefault();setInstallPrompt(e)};
+    const onAppInstalled=()=>{setIsInstalled(true);setInstallPrompt(null);setInstallHelp(false)};
+    addEventListener("beforeinstallprompt",onBip);
+    addEventListener("appinstalled",onAppInstalled);
+    return()=>{removeEventListener("beforeinstallprompt",onBip);removeEventListener("appinstalled",onAppInstalled)};
+  },[]);
+
+  useEffect(()=>{
+    const ico=safeMedia(settings?.appIcon||settings?.adminDp);
+    let lnk=document.querySelector("link[rel~='icon']");
+    if(ico){
+      if(!lnk){lnk=document.createElement("link");lnk.rel="icon";document.head.appendChild(lnk)}
+      lnk.href=ico;
+    }else if(lnk){lnk.href="/pwa-192x192.png"}
+    if(settings?.appName)document.title=`${settings.appName} — Admin Studio`;
+  },[settings?.adminDp,settings?.appIcon,settings?.appName]);
+
+  const getAuthHeader=useCallback(async()=>{
+    if(token)return"Bearer "+token;
+    const fb=window.KamboFirebase;
+    if(fb&&typeof fb.getIdToken==="function"){
+      try{
+        const idTk=await fb.getIdToken();
+        if(idTk)return"Bearer "+idTk;
+      }catch(e){}
+    }
+    return"";
+  },[token]);
+
+  const api=useCallback(async(url,opts={})=>{
+    const headers={"Content-Type":"application/json",...(opts.headers||{})};
+    const authHdr=await getAuthHeader();
+    if(authHdr)headers.Authorization=authHdr;
+    const r=await fetch(url,{...opts,headers});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401){
+      if(!fbAdmin){setOpenPreview(false);setAdmin(null);setToken("")}
+      else{setToken("")}
+      throw new Error(d.error||"Unauthorized");
+    }
+    if(!r.ok)throw new Error(d.error||"Request failed");
+    return d;
+  },[getAuthHeader,fbAdmin]);
+
+  const uploadFile=useCallback(async file=>{
+    try{
+      const headers={};
+      const authHdr=await getAuthHeader();
+      if(authHdr)headers.Authorization=authHdr;
+      const r=await fetch("/api/admin/upload?filename="+encodeURIComponent(file.name),{method:"POST",headers,body:file});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)return{error:d.error||"Upload failed"};
+      return{url:d.url};
+    }catch(e){return{error:e.message||"Upload failed"}}
+  },[getAuthHeader]);
+
+  const loadAll=useCallback(async()=>{
+    if(!token&&!openPreview&&!fbAdmin)return;
+    setBusy(true);
+    const t0=performance.now();
+    try{
+      const fb=window.KamboFirebase;
+      if(fbAdmin&&fb){
+        const [pub,usrList,hlRes]=await Promise.all([
+          fb.fetchPublicState(),
+          fb.fetchAdminUsers(),
+          (token||openPreview||fbAdmin)?api("/api/admin/health").catch(()=>fetch("/api/health").then(r=>r.json()).catch(()=>null)):fetch("/api/health").then(r=>r.json()).catch(()=>null),
+        ]);
+        // Auto-expire elapsed user subscriptions in Firestore
+        const now=Date.now();
+        for(const u of usrList){
+          if(u.subscriptionEndsAt){
+            const endMs=new Date(u.subscriptionEndsAt).getTime();
+            if(Number.isNaN(endMs)||endMs<=now){
+              const expPlan=u.planName||u.expiredPlanName||"Premium";
+              const expAt=u.subscriptionEndsAt;
+              u.expiredPlanName=expPlan;u.lastExpiredAt=expAt;u.planName="";u.subscriptionEndsAt=null;
+              fb.updateUserAdminFirestore(u.id,{planName:"",subscriptionEndsAt:null,expiredPlanName:expPlan,lastExpiredAt:expAt}).catch(()=>{});
+            }
+          }
+        }
+        const itList=pub.items||[];
+        const catList=pub.categoryObjects||[];
+        const catNames=catList.map(c=>c.name);
+        const catWithCounts=catList.map(c=>({...c,count:itList.filter(m=>!m.adult&&m.category===c.name).length}));
+        const breakdown=catWithCounts.map(c=>({name:c.name,count:c.count}));
+        breakdown.push({name:"18+ Page",count:itList.filter(m=>!!m.adult).length});
+        const defSet={appName:"Kambo Brand Tv",tagline:"Movies, series, interviews and music in one place.",maintenance:false,allowRegistration:true,castingEnabled:true,adsEnabled:true,requireAuthForCatalog:false,defaultPlanDays:30,defaultPreviewSeconds:10,adminDp:"",appIcon:"",harakaPayEnabled:true,harakaPayMerchantName:"Kambo Brand Tv",lipaNumber:"",paymentInfo:"HarakaPay Mobile Money (M-Pesa / Mixx by Yas / Airtel Money / HaloPesa)",whatsapp:"https://www.whatsapp.com/",instagram:"https://www.instagram.com/",tiktok:"https://www.tiktok.com/",announcement:"",supportEmail:"support@kambobrandtv.com",supportPhone:"",supportHours:"Mon–Sun · 08:00 – 22:00 EAT",supportAddress:"Dar es Salaam, Tanzania",supportNote:"",privacyText:"",termsText:"",termsOfUseText:""};
+        setFbNeedsSeed(!pub.settings&&catList.length===0&&itList.length===0);
+        const st={
+          totalUsers:usrList.length,
+          activeSubscriptions:usrList.filter(u=>u.role==="full_access"||(u.subscriptionEndsAt&&new Date(u.subscriptionEndsAt).getTime()>now)).length,
+          totalContent:itList.length,
+          videosConnected:itList.filter(c=>!!c.videoUrl).length,
+          adultCount:itList.filter(c=>!!c.adult).length,
+          activePlans:(pub.plans||[]).filter(p=>p.active).length,
+          totalCategories:catList.length,
+          activeAds:(pub.ads||[]).filter(a=>a.active).length,
+          totalNotifications:(pub.notifications||[]).length,
+          categoryBreakdown:breakdown,
+          recentUsers:usrList.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,5),
+        };
+        const baseHl=hlRes&&hlRes.services?hlRes:{status:pub.settings?.maintenance?"maintenance":"healthy",uptimeSec:0,nodeVersion:"Cloud",platform:"web",memoryMB:{rss:0,heapUsed:0,heapTotal:0},sessions:{users:usrList.length,admins:1},uploads:null,storage:null,services:{expressApi:true,viewerRoute:true,adminRoute:true,geminiAiKey:false,adminAuthLocked:true,r2Storage:!!hlRes?.r2Configured},catalogHealth:{total:itList.length,readyVideos:itList.filter(c=>!!c.videoUrl).length,missingVideoCount:itList.filter(c=>!c.videoUrl).length,adultCount:itList.filter(c=>!!c.adult).length},timestamp:new Date().toISOString()};
+        baseHl.services={...baseHl.services,firebaseFirestore:true};
+        baseHl.catalogHealth={total:itList.length,readyVideos:itList.filter(c=>!!c.videoUrl).length,missingVideoCount:itList.filter(c=>!c.videoUrl).length,missingPosterCount:itList.filter(c=>!c.thumbnail).length,adultCount:itList.filter(c=>!!c.adult).length};
+        setPingMs(Math.round(performance.now()-t0));
+        setStats(st);setItems(itList);setCats(catNames);setCatObjs(catWithCounts);
+        const resolvedSet={...defSet,...(pub.settings||{})};
+        settingsSavedRef.current={appName:String(resolvedSet.appName||"").trim(),appIcon:String(resolvedSet.appIcon||"").trim()};
+        setUsers(usrList);setPlans(pub.plans||[]);setHealth(baseHl);setAds(pub.ads||[]);setNotes(pub.notifications||[]);setSocialLinks(pub.socialLinks||[]);setSettings(resolvedSet);
+      }else{
+        setFbNeedsSeed(false);
+        const [st,ct,cg,us,pl,hl,ad,nt,so,se]=await Promise.all([
+          api("/api/admin/stats"),
+          api("/api/admin/content"),
+          api("/api/admin/categories"),
+          api("/api/admin/users"),
+          api("/api/admin/plans"),
+          api("/api/admin/health"),
+          api("/api/admin/ads"),
+          api("/api/admin/notifications"),
+          api("/api/admin/social").catch(()=>({socialLinks:[]})),
+          api("/api/admin/settings"),
+        ]);
+        if(hl&&hl.services)hl.services={...hl.services,firebaseFirestore:false};
+        setPingMs(Math.round(performance.now()-t0));
+        setStats(st);setItems(ct.items||[]);setCats(ct.categories||[]);setCatObjs(cg.categories||[]);
+        const resolvedSe=se.settings||null;
+        if(resolvedSe)settingsSavedRef.current={appName:String(resolvedSe.appName||"").trim(),appIcon:String(resolvedSe.appIcon||"").trim()};
+        setUsers(us.users||[]);setPlans(pl.plans||[]);setHealth(hl);setAds(ad.ads||[]);setNotes(nt.notifications||[]);setSocialLinks(so.socialLinks||[]);setSettings(resolvedSe);
+      }
+    }catch(e){if(e.message!=="Unauthorized")say(e.message)}
+    finally{setBusy(false)}
+  },[token,openPreview,fbAdmin,api]);
+
+  useEffect(()=>{if(token||openPreview||fbAdmin)loadAll()},[token,openPreview,fbAdmin,loadAll]);
+  useEffect(()=>{
+    if(!token&&!openPreview&&!fbAdmin)return;
+    const onFocus=()=>{if(!document.hidden)loadAll()};
+    addEventListener("focus",onFocus);
+    const t=setInterval(()=>{setNowMs(Date.now())},15000);
+    return()=>{removeEventListener("focus",onFocus);clearInterval(t)};
+  },[token,openPreview,fbAdmin,loadAll]);
+
+  const logout=async()=>{
+    const tk=token;setOpenPreview(false);setAdmin(null);setToken("");setFbAdmin(false);setFbUser(null);
+    if(window.KamboFirebase&&fbUser){try{await window.KamboFirebase.signOutGoogle()}catch(e){}}
+    if(tk){try{await fetch("/api/admin/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tk}})}catch(e){}}
+  };
+
+  const syncExpressSettings=body=>{
+    if(!token&&!openPreview&&!fbAdmin)return;
+    api("/api/admin/settings",{method:"PUT",body:JSON.stringify({...body,skipAutoNotify:true})}).catch(()=>{});
+  };
+
+  const saveContent=async(payload,id)=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        await window.KamboFirebase.saveContentFirestore(payload,id);
+      }else{
+        if(id)await api("/api/admin/content/"+id,{method:"PUT",body:JSON.stringify(payload)});
+        else await api("/api/admin/content",{method:"POST",body:JSON.stringify(payload)});
+      }
+      say(id?x("Video imesasishwa!","Video updated!"):(payload.adult?x("Imechapishwa kwenye 18+ Page!","Published to 18+ Page!"):x("Video imechapishwa!","Video published!")));
+      await loadAll();return null;
+    }catch(e){return{error:e.message}}
+  };
+  const delContent=async id=>{
+    if(confirmDel!=="c:"+id){setConfirmDel("c:"+id);return}
+    setConfirmDel("");
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteContentFirestore(id);
+      else await api("/api/admin/content/"+id,{method:"DELETE"});
+      say(x("Video imefutwa.","Title deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const clearAllContent=async()=>{
+    if(!items.length)return;
+    if(confirmDel!=="clear_all_videos"){setConfirmDel("clear_all_videos");return}
+    setConfirmDel("");
+    setBusy(true);
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        await Promise.all(items.map(m=>window.KamboFirebase.deleteContentFirestore(m.id)));
+      }else{
+        await Promise.all(items.map(m=>api("/api/admin/content/"+m.id,{method:"DELETE"})));
+      }
+      say(x("Video zote zimefutwa! Sasa unaweza kupakia video halisi.","All videos deleted! Ready for real uploads."));
+      await loadAll();
+    }catch(e){say(e.message)}
+    finally{setBusy(false)}
+  };
+
+  const addUser=async e=>{
+    e.preventDefault();
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        say(x("Watumiaji wa Firebase hujisajili kupitia Google Login kwenye Viewer App.","Firebase users sign in via Google on the Viewer App; you can edit their plan & role once they sign in."));
+        setNewUserModal(false);
+        return;
+      }
+      await api("/api/admin/users",{method:"POST",body:JSON.stringify(nu)});setNewUserModal(false);setNu({name:"",email:"",password:"",role:"user",days:"30",planName:"Monthly"});say(x("Mtumiaji ameongezwa!","User created!"));await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const openEditUser=u=>{
+    const r=remSub(u.subscriptionEndsAt,nowMs);
+    setEditUserModal({
+      user:u,
+      role:u.role||"user",
+      status:u.status||"active",
+      planPreset:"keep",
+      planName:u.planName||"",
+      days:r.active?String(Math.max(1,r.days+(r.hours>0?1:0))):"0",
+      revoke:false
+    });
+  };
+  const saveEditedUser=async e=>{
+    e.preventDefault();
+    if(!editUserModal)return;
+    const {user,role,status,planName,days,revoke}=editUserModal;
+    const body={role,status};
+    if(revoke||days==="0"||Number(days)===0){
+      body.action="revoke";
+      body.days=0;
+    }else if(days!==""){
+      body.days=Number(days);
+      body.planName=planName;
+      body.action="replace";
+    }
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        const patch={role,status};
+        if(body.action==="revoke"){
+          patch.expiredPlanName=user.planName||user.expiredPlanName||"Premium";
+          patch.lastExpiredAt=new Date().toISOString();
+          patch.planName="";patch.subscriptionEndsAt=null;patch.subTotalDays=0;
+        }else if(body.days>0){
+          patch.planName=planName||user.planName||"Custom Plan";
+          patch.subscriptionEndsAt=new Date(Date.now()+body.days*86400000).toISOString();
+          patch.subTotalDays=body.days;
+          patch.expiredPlanName="";patch.lastExpiredAt=null;
+        }
+        await window.KamboFirebase.updateUserAdminFirestore(user.id,patch);
+      }else{
+        await api("/api/admin/users/"+user.id,{method:"PUT",body:JSON.stringify(body)});
+      }
+      setEditUserModal(null);
+      say(x("Taarifa za mtumiaji zimesasishwa!","User plan & role updated!"));
+      await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const toggleUserStatus=async u=>{
+    const next=u.status==="suspended"?"active":"suspended";
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.updateUserAdminFirestore(u.id,{status:next});
+      else await api("/api/admin/users/"+u.id+"/status",{method:"PUT",body:JSON.stringify({status:next})});
+      say(next==="suspended"?x("Akaunti imesimamishwa.","User suspended."):x("Akaunti imewashwa.","User activated."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const updateSub=async(userId,days,planName,action="extend")=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        const u=users.find(x=>x.id===userId)||{};
+        if(action==="revoke"){
+          await window.KamboFirebase.updateUserAdminFirestore(userId,{planName:"",subscriptionEndsAt:null,expiredPlanName:u.planName||"Premium",lastExpiredAt:new Date().toISOString()});
+        }else{
+          const curEnd=u.subscriptionEndsAt?new Date(u.subscriptionEndsAt).getTime():0;
+          const base=curEnd>Date.now()?curEnd:Date.now();
+          await window.KamboFirebase.updateUserAdminFirestore(userId,{planName:planName||"Monthly",subscriptionEndsAt:new Date(base+Number(days)*86400000).toISOString(),subTotalDays:Number(days)||30,expiredPlanName:"",lastExpiredAt:null});
+        }
+      }else{
+        await api("/api/admin/users/"+userId+"/subscription",{method:"PUT",body:JSON.stringify({days,planName,action})});
+      }
+      say(action==="revoke"?x("Kifurushi kimesitishwa.","Subscription ended."):x("Muda wa kifurushi umesasishwa!","Subscription updated!"));await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const delUser=async id=>{
+    if(confirmDel!=="u:"+id){setConfirmDel("u:"+id);return}
+    setConfirmDel("");
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteUserAdminFirestore(id);
+      else await api("/api/admin/users/"+id,{method:"DELETE"});
+      say(x("Mtumiaji amefutwa.","User deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const addCategory=async e=>{
+    e.preventDefault();if(newCat.trim().length<2)return;
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveCategoryFirestore("cat-"+Date.now().toString(36),{name:newCat.trim(),visible:true,isAdult:false});
+      else await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name:newCat.trim()})});
+      setNewCat("");say(x("Category imeongezwa!","Category added!"));await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const updateCategory=async(id,body)=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        const cur=catObjs.find(c=>c.id===id)||{name:id,visible:true,isAdult:false};
+        await window.KamboFirebase.saveCategoryFirestore(id,{name:body.name??cur.name,visible:body.visible!==undefined?body.visible:cur.visible,isAdult:cur.isAdult});
+      }else{
+        await api("/api/admin/categories/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify(body)});
+      }
+      setEditCat(null);say(x("Category imesasishwa!","Category updated!"));await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const delCategory=async id=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteCategoryFirestore(id);
+      else await api("/api/admin/categories/"+encodeURIComponent(id),{method:"DELETE"});
+      say(x("Category imefutwa.","Category deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const savePlan=async e=>{
+    e.preventDefault();
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.savePlanFirestore(planModal,planModal.id);
+      else if(planModal.id)await api("/api/admin/plans/"+planModal.id,{method:"PUT",body:JSON.stringify(planModal)});
+      else await api("/api/admin/plans",{method:"POST",body:JSON.stringify(planModal)});
+      setPlanModal(null);say(x("Kifurushi kimehifadhiwa!","Plan saved!"));await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const togglePlan=async pl=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.savePlanFirestore({...pl,active:!pl.active},pl.id);
+      else await api("/api/admin/plans/"+pl.id,{method:"PUT",body:JSON.stringify({active:!pl.active})});
+      await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const delPlan=async id=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deletePlanFirestore(id);
+      else await api("/api/admin/plans/"+id,{method:"DELETE"});
+      say(x("Kifurushi kimefutwa.","Plan deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const saveAd=async e=>{
+    e.preventDefault();
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveAdFirestore(adModal,adModal.id);
+      else if(adModal.id)await api("/api/admin/ads/"+adModal.id,{method:"PUT",body:JSON.stringify(adModal)});
+      else await api("/api/admin/ads",{method:"POST",body:JSON.stringify(adModal)});
+      setAdModal(null);say(x("Tangazo limehifadhiwa!","Ad saved!"));await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const toggleAd=async ad=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveAdFirestore({...ad,active:!ad.active},ad.id);
+      else await api("/api/admin/ads/"+ad.id,{method:"PUT",body:JSON.stringify({active:!ad.active})});
+      await loadAll();
+    }catch(e){say(e.message)}
+  };
+  const delAd=async id=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteAdFirestore(id);
+      else await api("/api/admin/ads/"+id,{method:"DELETE"});
+      say(x("Tangazo limefutwa.","Ad deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const sendNotification=async e=>{
+    e.preventDefault();
+    const sentTitle=noteForm.title, sentMsg=noteForm.message;
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        await window.KamboFirebase.sendNotificationFirestore(noteForm);
+        if(noteForm.pinAnnouncement)await window.KamboFirebase.saveSettingsFirestore({announcement:`${sentTitle}: ${sentMsg}`});
+      }else{
+        await api("/api/admin/notifications",{method:"POST",body:JSON.stringify(noteForm)});
+      }
+      setNoteForm({title:"",message:"",type:"release",audience:"all",pinAnnouncement:true});
+      say(x("Taarifa imetumwa kwa watumiaji!","Notification sent!"));
+      fireSystemNotify("Broadcast Sent: "+(sentTitle||"Kambo Brand Tv"),sentMsg,"/#/notifications");
+      await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const delNotification=async id=>{
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteNotificationFirestore(id);
+      else await api("/api/admin/notifications/"+id,{method:"DELETE"});
+      say(x("Taarifa imefutwa.","Notification deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const saveSettings=async(e,nextSet)=>{
+    if(e)e.preventDefault();
+    const body=nextSet||settings;
+    const prevName=String(settingsSavedRef.current.appName||"").trim();
+    const prevIcon=String(settingsSavedRef.current.appIcon||"").trim();
+    const nextName=String(body?.appName||"Kambo Brand Tv").trim();
+    const nextIcon=String(body?.appIcon||"").trim();
+    const nameChanged=!!prevName&&nextName!==prevName;
+    const iconChanged=nextIcon!==prevIcon;
+    try{
+      if(fbAdmin&&window.KamboFirebase){
+        await window.KamboFirebase.saveSettingsFirestore(body);
+        syncExpressSettings(body);
+        if(nameChanged||iconChanged){
+          const what=nameChanged&&iconChanged?x("jina na icon ya app","the app name and icon"):nameChanged?x(`jina la app kuwa "${nextName}"`,`the app name to "${nextName}"`):x("icon mpya ya app","the app icon");
+          await window.KamboFirebase.sendNotificationFirestore({
+            title:`App Update — ${nextName}`,
+            message:x(`Admin amesasisha ${what}. Bonyeza Update / Sasisha ili kupata muonekano mpya.`,`Admin updated ${what}. Tap Update to load the latest version.`),
+            audience:"all",
+            type:"system"
+          });
+        }
+      }else{
+        await api("/api/admin/settings",{method:"PUT",body:JSON.stringify(body)});
+      }
+      settingsSavedRef.current={appName:nextName,appIcon:nextIcon};
+      say(nameChanged||iconChanged
+        ?x("Jina/Icon vimehifadhiwa na arifa ya Update imetumwa kwa watumiaji!","App name/icon saved and an Update notification was sent!")
+        :x("Mipangilio imehifadhiwa!","Settings saved!"));
+      await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+  const openBrandModal=()=>{
+    setBrandModal({adminDp:settings?.adminDp||"",appIcon:settings?.appIcon||""});
+  };
+  const uploadBrandImage=async(field,e,inSettingsForm=false)=>{
+    const file=e.target.files?.[0];e.target.value="";if(!file)return;
+    setBrandBusy(true);
+    try{
+      const up=await uploadFile(file);
+      if(up.error){say(up.error);return}
+      if(inSettingsForm){
+        setSettings(old=>({...old,[field]:up.url}));
+        say(x("Picha imepakiwa! Bonyeza Hifadhi kuthibitisha.","Image uploaded! Click Save to apply."));
+      }else{
+        setBrandModal(old=>old?{...old,[field]:up.url}:old);
+      }
+    }finally{setBrandBusy(false)}
+  };
+  const saveBrandModal=async e=>{
+    e.preventDefault();if(!brandModal)return;
+    setBrandBusy(true);
+    const prevIcon=String(settingsSavedRef.current.appIcon||settings?.appIcon||"").trim();
+    const nextIcon=String(brandModal.appIcon||"").trim();
+    const iconChanged=nextIcon!==prevIcon;
+    try{
+      const patch={adminDp:brandModal.adminDp,appIcon:brandModal.appIcon};
+      if(fbAdmin&&window.KamboFirebase){
+        await window.KamboFirebase.saveSettingsFirestore(patch);
+        syncExpressSettings(patch);
+        if(iconChanged){
+          const nm=String(settings?.appName||"Kambo Brand Tv");
+          await window.KamboFirebase.sendNotificationFirestore({
+            title:`App Update — ${nm}`,
+            message:x("Admin amesasisha icon mpya ya app. Bonyeza Update / Sasisha ili kupata muonekano mpya.","Admin updated the app icon. Tap Update to load the new look."),
+            audience:"all",
+            type:"system"
+          });
+        }
+      }else{
+        await api("/api/admin/settings",{method:"PUT",body:JSON.stringify(patch)});
+      }
+      settingsSavedRef.current={...settingsSavedRef.current,appIcon:nextIcon};
+      setBrandModal(null);
+      say(iconChanged
+        ?x("Admin DP & Icon zimesasishwa na arifa ya Update imetumwa!","Admin DP & App Icon updated and Update notification sent!")
+        :x("Admin DP & Icon ya App zimesasishwa!","Admin DP & App Icon updated!"));
+      await loadAll();
+    }catch(ex){say(ex.message)}
+    finally{setBrandBusy(false)}
+  };
+
+  const uploadSocialIcon=async e=>{
+    const rawFile=e.target.files?.[0];e.target.value="";if(!rawFile)return;
+    setSocUploadBusy(true);
+    try{
+      let fileToUpload=rawFile;
+      if(socAutoBg){
+        try{fileToUpload=await autoRemoveIconBg(rawFile)}catch(err){}
+      }
+      const up=await uploadFile(fileToUpload);
+      if(up.error){say(up.error);return}
+      setSocialModal(old=>old?{...old,iconUrl:up.url}:old);
+      say(socAutoBg
+        ?x("Icon imepakiwa na background imeondolewa moja kwa moja!","Icon uploaded with background automatically removed!")
+        :x("Icon imepakiwa!","Icon uploaded!"));
+    }finally{setSocUploadBusy(false)}
+  };
+
+  const saveSocialLink=async e=>{
+    e.preventDefault();if(!socialModal)return;
+    const url=safeLink(socialModal.url);
+    if(!url){say(x("Weka link sahihi inayoanza na https://","Enter a valid link starting with https://"));return}
+    const payload={
+      name:String(socialModal.name||"").trim()||"Social",
+      url,
+      iconUrl:String(socialModal.iconUrl||"").trim(),
+      handle:String(socialModal.handle||"").trim(),
+      sortOrder:Number(socialModal.sortOrder)||0,
+      active:socialModal.active!==false
+    };
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveSocialLinkFirestore(payload,socialModal.id);
+      else if(socialModal.id)await api("/api/admin/social/"+socialModal.id,{method:"PUT",body:JSON.stringify(payload)});
+      else await api("/api/admin/social",{method:"POST",body:JSON.stringify(payload)});
+      setSocialModal(null);
+      say(x("Mtandao wa kijamii umehifadhiwa!","Social media channel saved!"));
+      await loadAll();
+    }catch(ex){say(ex.message)}
+  };
+
+  const toggleSocialLink=async item=>{
+    const next={...item,active:!item.active};
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveSocialLinkFirestore(next,item.id);
+      else await api("/api/admin/social/"+item.id,{method:"PUT",body:JSON.stringify({active:next.active})});
+      await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const delSocialLink=async id=>{
+    if(confirmDel!=="soc:"+id){setConfirmDel("soc:"+id);return}
+    setConfirmDel("");
+    try{
+      if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.deleteSocialLinkFirestore(id);
+      else await api("/api/admin/social/"+id,{method:"DELETE"});
+      say(x("Mtandao umeondolewa.","Social channel deleted."));await loadAll();
+    }catch(e){say(e.message)}
+  };
+
+  const importDefaultSocials=async()=>{
+    const defs=[
+      {name:"WhatsApp",url:settings?.whatsapp||"https://www.whatsapp.com/",handle:"Chat Support",sortOrder:0,active:true},
+      {name:"Instagram",url:settings?.instagram||"https://www.instagram.com/",handle:"@kambobrandtv",sortOrder:1,active:true},
+      {name:"TikTok",url:settings?.tiktok||"https://www.tiktok.com/",handle:"@kambobrandtv",sortOrder:2,active:true},
+    ];
+    setBusy(true);
+    try{
+      for(const d of defs){
+        if(fbAdmin&&window.KamboFirebase)await window.KamboFirebase.saveSocialLinkFirestore(d);
+        else await api("/api/admin/social",{method:"POST",body:JSON.stringify(d)});
+      }
+      say(x("Mitandao ya awali imeongezwa! Sasa unaweza kupakia icons zake.","Starter channels added! You can now upload icons."));
+      await loadAll();
+    }catch(ex){say(ex.message)}
+    finally{setBusy(false)}
+  };
+
+  const applyLegalTemplate=()=>{
+    const nm=settings?.appName||"Kambo Brand Tv";
+    const em=settings?.supportEmail||"support@kambobrandtv.com";
+    const privSw=`1. Taarifa Tunazokusanya\n${nm} hukusanya jina lako, barua pepe na taarifa za usajili ili kukuwezesha kuingia kwenye akaunti na kufurahia huduma ya filamu, series na muziki.\n\n2. Matumizi ya Taarifa\nTaarifa zako hutumika kusimamia akaunti yako, muda wa kifurushi, maktaba yako (My Library) na kukutumia taarifa muhimu za huduma.\n\n3. Usalama wa Data\nHatugawi wala kuuza taarifa zako binafsi kwa wahusika wengine. Mawasiliano yote yanalindwa kwa itifaki salama (HTTPS).\n\n4. Mawasiliano\nKwa maswali kuhusu faragha wasiliana nasi kupitia ${em}.`;
+    const termsSw=`1. Kukubali Masharti\nKwa kutumia ${nm}, unakubali kufuata masharti haya ya huduma na sheria zote zinazotumika.\n\n2. Akaunti & Vifurushi\nAkaunti moja ni kwa matumizi yako binafsi. Muda wa kifurushi huisha kiotomatiki baada ya siku ulizolipia kuisha.\n\n3. Maudhui & Haki Miliki\nVideo, sauti na picha zote ndani ya ${nm} ni kwa ajili ya kutazama mtandaoni tu. Hairuhusiwi kupakua kinyume cha sheria au kusambaza upya kibiashara.\n\n4. Sehemu ya 18+\nMaudhui ya 18+ ni kwa watazamaji wenye umri wa miaka 18 na kuendelea pekee. Wazazi wanaweza kuwasha Family Mode kwenye mipangilio.\n\n5. Mawasiliano\nKwa msaada wa kiufundi au malipo wasiliana nasi kupitia ${em}.`;
+    const useSw=`1. Matumizi Yanayokubalika (Acceptable Use)\nHuduma ya ${nm} ni kwa matumizi binafsi yasiyo ya kibiashara. Huruhusiwi kurekodi skrini, kupakua kinyume cha ruhusa, au kushiriki akaunti moja kwa vifaa vingi kupita mpango wako.\n\n2. Usalama wa Akaunti\nUnawajibika kulinda neno lako la siri na kuhakikisha kifaa chako hakitumiwi vibaya.\n\n3. Maudhui ya Jamii & 18+\nHairuhusiwi kuruhusu watoto kutazama maudhui ya 18+. Tumia Family Mode kulinda familia.\n\n4. Ukiukaji wa Masharti\nUkiukaji wowote unaweza kusababisha akaunti kusimamishwa bila taarifa. Wasiliana na ${em} kwa ufafanuzi.`;
+    setSettings(old=>old?({...old,privacyText:old.privacyText||privSw,termsText:old.termsText||termsSw,termsOfUseText:old.termsOfUseText||useSw}):old);
+    say(x("Muundo wa Privacy, Terms & Terms of Use umejazwa — hakiki kisha Hifadhi.","Privacy, Terms & Terms of Use template filled — review and Save."));
+  };
+
+  const filteredItems=useMemo(()=>{
+    const term=q.trim().toLowerCase();
+    return items.filter(m=>{
+      const paid=Number(m.price)>0||!!m.premium;
+      if(catF==="18+"&&!m.adult)return false;
+      if(catF==="Free"&&paid)return false;
+      if(catF==="Paid"&&!paid)return false;
+      if(!["All","18+","Free","Paid"].includes(catF)&&(m.adult||m.category!==catF))return false;
+      if(!term)return true;
+      return (m.title+" "+m.category+" "+m.genre).toLowerCase().includes(term);
+    });
+  },[items,q,catF]);
+
+  const filteredUsers=useMemo(()=>{
+    const term=uq.trim().toLowerCase();
+    return users.filter(u=>{
+      const r=remSub(u.subscriptionEndsAt,nowMs);
+      const isFull=u.role==="full_access";
+      if(uFilter==="active"&&!r.active&&!isFull)return false;
+      if(uFilter==="full_access"&&!isFull)return false;
+      if(uFilter==="none"&&(r.active||isFull))return false;
+      if(uFilter==="suspended"&&u.status!=="suspended")return false;
+      if(!term)return true;
+      return (u.name+" "+u.email).toLowerCase().includes(term);
+    });
+  },[users,uq,uFilter,nowMs]);
+
+  const installModalEl=installHelp&&html`<div className="veil" onClick=${()=>setInstallHelp(false)}><div className="modal" style=${{maxWidth:"420px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${x("Install App — Admin Studio","Install Admin Studio")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setInstallHelp(false)}>✕</button></div>
+      <p style=${{fontSize:"13.5px",lineHeight:1.55,color:"var(--muted)",margin:"0 0 14px"}}>
+        ${/iphone|ipad|ipod/i.test(navigator.userAgent)
+          ?x("Kwenye iPhone/iPad: Bonyeza kitufe cha Share (chini au juu ya Safari) kisha chagua \"Add to Home Screen\".","On iPhone/iPad: Tap the Share icon in Safari, then scroll and tap \"Add to Home Screen\".")
+          :x("Kwenye Android au Kompyuta: Fungua menyu ya kivinjari (⋮) kisha bonyeza \"Install app\" au \"Add to Home screen\". Kama uko ndani ya preview, fungua kwenye tab mpya kwanza.","On Android/Desktop: Open your browser menu (⋮) and choose \"Install app\" or \"Add to Home screen\". If inside a preview frame, open in a browser tab first.")}
+      </p>
+      <div className="actions" style=${{justifyContent:"flex-end",gap:"8px"}}>
+        ${window.self!==window.top&&html`<a className="btn btn-sec" href=${location.href} target="_blank" rel="noopener noreferrer"><${I} n="open_in_new"/>${x("Fungua Tab Mpya","Open Browser Tab")}</a>`}
+        <button type="button" className="btn btn-pri" onClick=${()=>setInstallHelp(false)}>${x("Sawa","Got it")}</button>
+      </div>
+    </div></div>`;
+
+  if(booting)return html`<div className="auth-wrap"><div className="boot-loader"><img className="boot-logo" src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/><p className="empty" style=${{padding:0}}>${x("Inapakia Admin Studio...","Loading Admin Studio...")}</p></div></div>`;
+  if(!admin)return html`<div><${AuthScreen} lang=${lang} setLang=${setLang} isInstalled=${isInstalled} onInstall=${triggerInstall} onAuthed=${(a,tk,isFb,fbU)=>{setOpenPreview(false);setAdmin(a);setToken(tk||"");if(isFb){setFbAdmin(true);if(fbU)setFbUser(fbU)}else{setFbAdmin(false)}}}/>${installModalEl}${toast&&html`<div className="toast" role="status">${toast}</div>`}</div>`;
+
+  const nav=[
+    ["dashboard","dashboard",x("Muhtasari","Dashboard"),null],
+    ["users","group",x("Watumiaji","Users"),users.length],
+    ["upload","cloud_upload",x("Upload Center","Upload Center"),null],
+    ["videos","video_library",x("Video Center","Video Center"),items.length],
+    ["platform","tune",x("Platform Center","Platform Center"),cats.length],
+    ["pricing","sell",x("Price Center","Price Center"),plans.length],
+    ["health","monitor_heart",x("Health ya App","App Health"),health?.status==="maintenance"?"!":"OK"],
+    ["ads_notify","campaign",x("Ads & Notifications","Ads & Notifications"),ads.length+notes.length],
+    ["contacts","contact_support",x("Contacts Center","Contacts Center"),socialLinks.length],
+  ];
+  const maxCat=Math.max(1,...((stats?.categoryBreakdown)||[]).map(c=>c.count));
+
+  const adminDpUrl=safeMedia(settings?.adminDp);
+  const appIconUrl=safeMedia(settings?.appIcon);
+  return html`<div className="shell">
+    <div className="hdr-wrap">
+      <header className="topbar">
+        <div className="topbar-l">
+          <button className="btn btn-sec btn-sm" onClick=${()=>setSidePanel(true)} aria-label=${x("Fungua menyu na mipangilio","Open menu and settings")} title=${x("Menyu & Mipangilio","Menu & Settings")}><${I} n="menu"/></button>
+          <button type="button" className="dp-btn" onClick=${openBrandModal} aria-label=${x("Weka Admin DP na Icon ya App","Set Admin DP & App Icon")} title=${x("Bonyeza kuweka Admin DP & Icon ya App","Click to set Admin DP & App Icon")}>
+            <div className="auth-mark">${adminDpUrl?html`<img src=${adminDpUrl} alt="Admin DP" referrerPolicy="no-referrer"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
+            <span className="dp-cam" aria-hidden="true"><${I} n="photo_camera"/></span>
+          </button>
+          <a className="brand" href="#top" onClick=${e=>{e.preventDefault();setTab("dashboard")}}><b>Kambo Brand <em>Tv</em></b></a>
+        </div>
+        <div className="topbar-r">
+          ${!isInstalled&&html`<button type="button" className="btn btn-sec btn-sm" onClick=${triggerInstall}><${I} n="install_mobile"/><span>Install App</span></button>`}
+          <button className="btn btn-sec btn-sm" disabled=${busy} onClick=${loadAll} aria-label=${x("Onyesha upya","Refresh")} title=${x("Onyesha upya","Refresh")}><${I} n="refresh"/></button>
+          <a className="btn btn-pri btn-sm" href="/" target="_blank" rel="noopener noreferrer"><${I} n="open_in_new"/><span className="hide-xs">${x("Fungua App","Open App")}</span></a>
+        </div>
+      </header>
+      <nav className="subnav-bar" aria-label=${x("Vituo vya Admin","Admin Navigation")}>
+        <div className="subnav">
+          ${nav.map(([k,ic,lb,cnt])=>html`<button key=${k} className=${"nav-tab"+(tab===k?" on":"")} onClick=${()=>{setTab(k);setConfirmDel("")}}><${I} n=${ic}/><span>${lb}</span>${cnt!==null&&html`<span className="cnt">${cnt}</span>`}</button>`)}
+        </div>
+      </nav>
+    </div>
+
+    <main className="content">
+      ${!fbAdmin&&html`<div className="panel" style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",flexWrap:"wrap",background:"linear-gradient(135deg,#2a0d14,#18090d)",borderColor:"#ff000066"}}>
+        <div><b style=${{fontSize:"13.5px"}}>${x("Haujaunganisha Firebase (Data haziendi Cloud)","Not connected to Firebase (Preview memory only)")}</b><div style=${{fontSize:"12px",color:"var(--muted)"}}>${x("Kwa sasa unaona data za muda (Express memory) — zitatofautiana na Video App. Ingia na Google (blizzkonami@gmail.com) kusync moja kwa moja na Firestore.","You are viewing temporary server memory data which can differ from the Video App. Sign in with Google (blizzkonami@gmail.com) to sync directly with Firestore.")}</div></div>
+        <button type="button" className="btn btn-pri btn-sm" onClick=${connectGoogleAdmin}><${I} n="cloud_sync"/>${x("Ingia Google (Firebase)","Sign in with Google")}</button>
+      </div>`}
+      ${fbAdmin&&fbNeedsSeed&&html`<div className="panel" style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",flexWrap:"wrap"}}>
+        <div><b style=${{fontSize:"13.5px"}}>${x("Database Mpya ya Firebase Iko Tayari","New Firebase Firestore Ready")}</b><div style=${{fontSize:"12px",color:"var(--muted)"}}>${x("Bonyeza kuweka makundi na vifurushi vya mwanzo kwenye Firestore.","Initialize default categories and subscription plans in Firestore.")}</div></div>
+        <button type="button" className="btn btn-pri btn-sm" onClick=${async()=>{await window.KamboFirebase.seedInitialFirestoreData();say(x("Data za mwanzo zimehifadhiwa Firestore!","Starter data saved to Firestore!"));await loadAll()}}><${I} n="bolt"/>${x("Weka Data za Mwanzo","Seed Starter Data")}</button>
+      </div>`}
+      ${tab==="dashboard"&&html`<div>
+        <div className="kpis">
+          <div className="kpi"><div className="kpi-top">${x("Watumiaji","Users")}<${I} n="people"/></div><strong>${stats?.totalUsers??0}</strong><small>${stats?.activeSubscriptions??0} ${x("wenye vifurushi","active access")}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Video & 18+","Videos & 18+")}<${I} n="video_library"/></div><strong>${stats?.totalContent??0}</strong><small>${stats?.videosConnected??0} ${x("tayari","ready")} · ${stats?.adultCount??0} 18+</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Vifurushi vya Bei","Price Plans")}<${I} n="sell"/></div><strong>${stats?.activePlans??0}</strong><small>${stats?.totalCategories??0} ${x("makundi","categories")}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Ads & Taarifa","Ads & Alerts")}<${I} n="campaign"/></div><strong>${stats?.activeAds??0} / ${stats?.totalNotifications??0}</strong><small>${pingMs!==null?`API ${pingMs}ms`:"Online"}</small></div>
+        </div>
+        ${health&&html`<div className="panel" style=${{marginBottom:"14px"}}>
+          <div className="panel-h"><h3>${x("Hali ya Muunganisho & Hifadhi (Connection & Storage)","Server Connection & Storage")}</h3><button className="btn btn-sec btn-sm" onClick=${loadAll}><${I} n="refresh"/>${x("Pima Upya","Refresh")}</button></div>
+          <div className="conn-grid">
+            <div className=${"conn-item "+(health.services?.expressApi?"ok":"bad")}><div><b>${x("Server API","Server API")}</b><small>${health.services?.expressApi?(pingMs!==null?`${x("Imeunganishwa","Online")} · ${pingMs}ms`:x("Imeunganishwa","Online")):x("Haipatikani","Offline")}</small></div><${I} n="dns"/></div>
+            <div className=${"conn-item "+(health.services?.firebaseFirestore?"ok":"warn")}><div><b>Firebase Firestore</b><small>${health.services?.firebaseFirestore?x("Imesync moja kwa moja","Live Cloud Sync"):x("Haiko live","Not connected")}</small></div><${I} n="cloud_done"/></div>
+            <div className=${"conn-item "+(health.services?.r2Storage?"ok":"warn")}><div><b>Cloudflare R2</b><small>${health.services?.r2Storage?(health.services.r2Bucket||x("Imeunganishwa","Connected")):x("Inatumia Local Disk","Local disk fallback")}</small></div><${I} n="cloud_upload"/></div>
+            <div className="conn-item ok"><div><b>${x("RAM ya Server","Server Memory")}</b><small>${health.memoryMB?.heapUsed||0} / ${health.memoryMB?.heapTotal||0} MB</small></div><${I} n="memory"/></div>
+          </div>
+          <div className="storage-box">
+            <div className="storage-head">
+              <b>${health.storage?.provider==="r2"?`${x("Hifadhi ya Cloudflare R2","Cloudflare R2 Storage")}${health.storage.bucket?` (${health.storage.bucket})`:""}`:x("Hifadhi ya Faili (Uploads)","Media Storage")}</b>
+              <span>${health.storage?.isReal?(health.storage.usedPct!==null?`${health.storage.usedPct}% ${x("imetumika","used")}`:`${health.storage.usedLabel} ${x("imetumika","used")}`):x("Haikupatikana","Unavailable")}</span>
+            </div>
+            <div className=${"storage-bar"+((health.storage?.usedPct||0)>=85?" high":"")}><i style=${{width:(health.storage?.isReal?(health.storage.usedPct!==null?health.storage.usedPct:Math.min(100,health.storage.usedBytes>0?Math.max(4,Math.round(health.storage.usedMB/10)):0)):0)+"%"}}/></div>
+            <div className="storage-stats">
+              ${health.storage?.isReal
+                ?html`<span>${x("Imetumika","Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Iliyobaki","Available")}: <strong>${health.storage.availableLabel}</strong></span>${health.storage.quotaLabel?html`<span>${x("Kikomo","Quota")}: <strong>${health.storage.quotaLabel}</strong></span>`:null}<span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>`
+                :html`<span>${health.storage?.error||x("Taarifa halisi za hifadhi hazijapatikana kutoka server","Real storage metrics unavailable from server")}</span>`}
+            </div>
+          </div>
+        </div>`}
+        <div className="grid2">
+          <div className="panel">
+            <div className="panel-h"><h3>${x("Makundi & Ukurasa wa 18+","Categories & 18+ Page")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setTab("platform")}>${x("Hariri Makundi","Edit Categories")}</button></div>
+            ${(stats?.categoryBreakdown||[]).map(c=>html`<div key=${c.name} className="bar-row"><div className="bar-meta"><b>${c.name}</b><span>${c.count}</span></div><div className="bar-track"><i style=${{width:(c.count/maxCat*100)+"%",background:c.name==="18+ Page"?"linear-gradient(90deg,#fb7185,#f43f5e)":undefined}}/></div></div>`)}
+          </div>
+          <div className="panel">
+            <div className="panel-h"><h3>${x("Watumiaji wa Hivi Karibuni","Recent Users")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setTab("users")}>${x("Fungua Users","Manage Users")}</button></div>
+            <div className="tbl-wrap"><table><tbody>
+              ${(stats?.recentUsers||[]).map(u=>{const r=remSub(u.subscriptionEndsAt,nowMs);const full=u.role==="full_access";return html`<tr key=${u.id}>
+                <td><b>${u.name}</b><span className="meta-inline"> · ${u.email}</span></td>
+                <td><span className=${"st "+(u.status==="suspended"?"bad":full||r.active?"ok":"muted")}>${u.status==="suspended"?x("Imefungwa","Suspended"):full?"Full Access":r.active?`${u.planName||"Plan"} · ${r.days}d ${r.hours}h`:x("Hakuna","No plan")}</span></td>
+                <td style=${{textAlign:"right"}}><button className="btn btn-sec btn-sm" onClick=${()=>setTab("users")}>${x("Simamia","Manage")}</button></td>
+              </tr>`})}
+            </tbody></table></div>
+          </div>
+        </div>
+      </div>`}
+
+      ${tab==="users"&&html`<div>
+        <div className="toolbar">
+          <label className="search-inp"><${I} n="search"/><input placeholder=${x("Tafuta mtumiaji kwa jina au email...","Search user by name or email...")} value=${uq} onChange=${e=>setUq(e.target.value)}/></label>
+          <div style=${{display:"flex",alignItems:"center",gap:"12px",flexWrap:"wrap"}}>
+            <span className="st ok"><${I} n="timer" style=${{fontSize:"16px"}}/>${x("Auto Subscription Ender: Imewashwa","Auto Subscription Ender: Active")}</span>
+            <button className="btn btn-pri" onClick=${()=>setNewUserModal(true)}><${I} n="person_add"/>${x("Ongeza Mtumiaji","Add User")}</button>
+          </div>
+        </div>
+        <div className="chips">
+          ${[["all",x("Wote","All")],["active",x("Wenye Kifurushi","Active Access")],["full_access","Full Access"],["none",x("Bila / Kimeisha","No / Expired Plan")],["suspended",x("Waliofungiwa","Suspended")]].map(([k,lb])=>html`<button key=${k} className="chip" aria-pressed=${uFilter===k} onClick=${()=>setUFilter(k)}>${lb}</button>`)}
+        </div>
+        <div className="panel tbl-wrap" style=${{padding:"6px 14px"}}>
+          ${filteredUsers.length?html`<table>
+            <thead><tr>
+              <th>${x("Mtumiaji & Email","User & Email")}</th>
+              <th>${x("Wajibu (Role)","Role")}</th>
+              <th>${x("Kifurushi (Subscription)","Subscription")}</th>
+              <th>${x("Muda Uliobaki","Time Remaining")}</th>
+              <th>${x("Hali","Status")}</th>
+              <th>${x("Vitufe (Actions)","Actions")}</th>
+            </tr></thead>
+            <tbody>${filteredUsers.map(u=>{
+              const r=remSub(u.subscriptionEndsAt,nowMs);
+              const isFull=u.role==="full_access",isAdm=u.role==="admin";
+              const ended=!r.active&&(r.expired||!!u.expiredPlanName);
+              return html`<tr key=${u.id}>
+                <td><div className="item-cell"><div><b>${u.name}</b><small>${u.email} · ${fmtDate(u.createdAt)}</small></div></div></td>
+                <td><span className=${"st "+(isFull?"ok":isAdm?"pink":"muted")}>${isFull?"Full Access":isAdm?"Admin":x("Mtumiaji","Viewer")}</span></td>
+                <td><span className=${"st "+(r.active?"accent":isFull?"ok":ended?"bad":"muted")}>${r.active?(u.planName||"Premium"):isFull?x("Ufikiaji Wote","Full Access"):ended?`${x("Kimeisha","Expired")}${u.expiredPlanName?" ("+u.expiredPlanName+")":""}`:x("Bure / Hakuna","Free / None")}</span></td>
+                <td><span className=${"st "+(r.active||isFull?"ok":ended?"bad":"muted")}>${r.active?`${r.days}d ${r.hours}h ${r.mins}m`:isFull?x("Bila Kikomo","Unlimited"):ended?x("Muda Umeisha","Ended"):x("Siku 0","0d left")}</span></td>
+                <td><span className=${"st "+(u.status==="suspended"?"bad":"ok")}>${u.status==="suspended"?x("Amefungiwa","Suspended"):x("Hai","Active")}</span></td>
+                <td><div className="actions">
+                  <button className="btn btn-ok btn-sm" onClick=${()=>updateSub(u.id,7,"Weekly","extend")}>+7d</button>
+                  <button className="btn btn-ok btn-sm" onClick=${()=>updateSub(u.id,30,"Monthly","extend")}>+30d</button>
+                  <button className="btn btn-sec btn-sm" onClick=${()=>openEditUser(u)} aria-label=${x("Hariri Kifurushi & Role","Edit Plan & Role")} title=${x("Hariri Kifurushi & Role","Edit Plan & Role")}><${I} n="edit"/></button>
+                  <button className=${"btn btn-sm "+(u.status==="suspended"?"btn-ok":"btn-warn")} onClick=${()=>toggleUserStatus(u)}>${u.status==="suspended"?x("Fungua","Unban"):x("Funga","Suspend")}</button>
+                  <button className="btn btn-bad btn-sm" onClick=${()=>delUser(u.id)}>${confirmDel==="u:"+u.id?x("Futa?","Sure?"):html`<${I} n="delete"/>`}</button>
+                </div></td>
+              </tr>`;
+            })}</tbody>
+          </table>`:html`<p className="empty">${x("Hakuna watumiaji waliopatikana.","No matching users.")}</p>`}
+        </div>
+      </div>`}
+
+      ${tab==="upload"&&html`<div>
+        <div className="panel">
+          <div className="panel-h">
+            <h3>${x("Upload Center — Pakia Video Mpya","Upload Center — Publish New Video")}</h3>
+            <button className="btn btn-sec btn-sm" onClick=${()=>setTab("videos")}><${I} n="video_library"/>${x("Nenda Video Center","Open Video Center")} (${items.length})</button>
+          </div>
+          <${ContentForm} categories=${cats} lang=${lang} uploadFile=${uploadFile} onSave=${saveContent}/>
+        </div>
+      </div>`}
+
+      ${tab==="videos"&&html`<div>
+        <div className="toolbar">
+          <label className="search-inp"><${I} n="search"/><input placeholder=${x("Tafuta video kwa jina au kundi...","Search video by title or category...")} value=${q} onChange=${e=>setQ(e.target.value)}/></label>
+          <div style=${{display:"flex",gap:"8px",flexWrap:"wrap"}}>
+            ${items.length>0&&html`<button type="button" className="btn btn-bad" disabled=${busy} onClick=${clearAllContent}><${I} n="delete_sweep"/>${confirmDel==="clear_all_videos"?x("Thibitisha Futa Zote?","Confirm Delete All?"):x("Futa Video Zote","Clear All Videos")}</button>`}
+            <button className="btn btn-pri" onClick=${()=>setTab("upload")}><${I} n="cloud_upload"/>${x("Upload Video Mpya","Upload Video")}</button>
+          </div>
+        </div>
+        <div className="chips">
+          <button className="chip" aria-pressed=${catF==="All"} onClick=${()=>setCatF("All")}>All (${items.length})</button>
+          <button className="chip adult" aria-pressed=${catF==="18+"} onClick=${()=>setCatF("18+")}>18+ Page (${items.filter(m=>m.adult).length})</button>
+          <button className="chip" aria-pressed=${catF==="Free"} onClick=${()=>setCatF("Free")}>${x("Bure (Free)","Free")} (${items.filter(m=>!(Number(m.price)>0)&&!m.premium).length})</button>
+          <button className="chip" aria-pressed=${catF==="Paid"} onClick=${()=>setCatF("Paid")}>${x("Za Kulipia (Paid)","Paid")} (${items.filter(m=>Number(m.price)>0||!!m.premium).length})</button>
+          ${cats.map(c=>html`<button key=${c} className="chip" aria-pressed=${catF===c} onClick=${()=>setCatF(c)}>${c}</button>`)}
+        </div>
+        <div className="panel tbl-wrap" style=${{padding:"6px 14px"}}>
+          ${filteredItems.length?html`<table>
+            <thead><tr>
+              <th>${x("Video & Maelezo","Title & Details")}</th>
+              <th>${x("Sehemu (Destination)","Destination")}</th>
+              <th>${x("Bei","Price")}</th>
+              <th>${x("Ubora","Quality")}</th>
+              <th>${x("Media & Subtitles","Media & Subtitles")}</th>
+              <th>${x("Hatua","Actions")}</th>
+            </tr></thead>
+            <tbody>${filteredItems.map(m=>{
+              const poster=safeMedia(m.thumbnail);
+              const vidPrice=Number(m.price)>0?Number(m.price):(m.premium?2000:0);
+              const vidPrev=Number(m.previewSeconds)>0?Math.round(Number(m.previewSeconds)):0;
+              return html`<tr key=${m.id}>
+                <td><div className="item-cell"><div className="thumb" style=${poster?{backgroundImage:`url(${poster})`}:null}>${!poster&&html`<${I} n="movie"/>`}</div><div><b>${m.title}</b><small>${m.year} · ${m.genre||"—"}${m.duration?" · "+m.duration:""}</small></div></div></td>
+                <td><span className=${"st "+(m.adult?"pink":"accent")}>${m.adult?"18+ Page":m.category}</span></td>
+                <td><span className=${"st "+(vidPrice>0?"warn":"ok")}>${vidPrice>0?`${vidPrice.toLocaleString()} ${m.currency||"TZS"}`:x("Bure","Free")}</span>${vidPrice>0&&html`<div className="meta-inline" style=${{marginTop:"3px",fontSize:"11px"}}>${vidPrev?`${x("Preview","Preview")}: ${vidPrev}s`:x("Preview: Default","Preview: Default")}</div>`}</td>
+                <td><span className="meta-inline">${m.quality}</span></td>
+                <td><span className=${"st "+(m.videoUrl?"ok":"warn")}>${m.videoUrl?x("Video Ipo","Media Ready"):x("Haina Video","No Video")}</span>${m.subtitleUrl&&html`<span className="meta-inline"> · Subtitles</span>`}${m.featured&&html`<span className="meta-inline"> · Featured</span>`}</td>
+                <td><div className="actions"><button className="btn btn-sec btn-sm" onClick=${()=>setEditItem(m)}><${I} n="edit"/>${x("Hariri","Edit")}</button><button className="btn btn-bad btn-sm" onClick=${()=>delContent(m.id)}>${confirmDel==="c:"+m.id?x("Thibitisha?","Confirm?"):html`<${I} n="delete"/>`}</button></div></td>
+              </tr>`;
+            })}</tbody>
+          </table>`:html`<p className="empty">${x("Hakuna video zilizopatikana.","No videos found.")}</p>`}
+        </div>
+      </div>`}
+
+      ${tab==="platform"&&html`<div>
+        <div className="panel">
+          <div className="panel-h"><h3>${x("Hariri Makundi (Categories Manager)","Categories Manager")}</h3><span className="meta-inline">${catObjs.length} ${x("makundi","categories")}</span></div>
+          <form className="cat-add-form" onSubmit=${addCategory}>
+            <input placeholder=${x("Ongeza kundi jipya...","Add new category...")} value=${newCat} onChange=${e=>setNewCat(e.target.value)} maxLength=${48}/>
+            <button type="submit" className="btn btn-pri btn-sm"><${I} n="add"/>${x("Ongeza","Add")}</button>
+          </form>
+          <div className="tbl-wrap"><table>
+            <thead><tr><th>#</th><th>${x("Kundi","Category")}</th><th>${x("Idadi ya Video","Videos")}</th><th>${x("Muonekano","Visibility")}</th><th>${x("Hatua","Actions")}</th></tr></thead>
+            <tbody>
+              ${catObjs.map((c,idx)=>html`<tr key=${c.id}>
+                <td>${idx+1}</td>
+                <td>${editCat&&editCat.id===c.id
+                  ?html`<div className="actions"><input style=${{width:"190px",background:"var(--bg)",border:"1px solid var(--accent)",borderRadius:"8px",padding:"5px 9px",outline:0}} value=${editCat.name} onChange=${e=>setEditCat({...editCat,name:e.target.value})}/><button className="btn btn-pri btn-sm" onClick=${()=>updateCategory(c.id,{name:editCat.name})}>${x("Hifadhi","Save")}</button><button className="btn btn-sec btn-sm" onClick=${()=>setEditCat(null)}>✕</button></div>`
+                  :html`<b>${c.name}</b>`}</td>
+                <td>${c.count}</td>
+                <td><span className=${"st "+(c.visible?"ok":"warn")}>${c.visible?x("Inaonekana","Visible"):x("Imefichwa","Hidden")}</span></td>
+                <td><div className="actions">
+                  <button className="btn btn-sec btn-sm" disabled=${idx===0} onClick=${()=>updateCategory(c.id,{move:"up"})}><${I} n="arrow_upward"/></button>
+                  <button className="btn btn-sec btn-sm" disabled=${idx===catObjs.length-1} onClick=${()=>updateCategory(c.id,{move:"down"})}><${I} n="arrow_downward"/></button>
+                  <button className="btn btn-sec btn-sm" onClick=${()=>setEditCat({id:c.id,name:c.name})}><${I} n="edit"/>${x("Hariri","Edit")}</button>
+                  <button className=${"btn btn-sm "+(c.visible?"btn-ok":"btn-warn")} onClick=${()=>updateCategory(c.id,{visible:!c.visible})}><${I} n=${c.visible?"visibility":"visibility_off"}/>${c.visible?x("Ficha","Hide"):x("Onyesha","Show")}</button>
+                  <button className="btn btn-bad btn-sm" disabled=${c.count>0} onClick=${()=>delCategory(c.id)}><${I} n="delete"/></button>
+                </div></td>
+              </tr>`)}
+              <tr>
+                <td>—</td>
+                <td><b style=${{color:"var(--pink)"}}>18+ Page</b></td>
+                <td>${items.filter(i=>i.adult).length}</td>
+                <td><span className="st pink">${x("Ukurasa Maalum","18+ Dedicated Page")}</span></td>
+                <td><span className="meta-inline">Fixed Route</span></td>
+              </tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        ${settings&&html`<form className="panel" onSubmit=${e=>saveSettings(e)}>
+          <div className="panel-h"><h3>${x("Udhibiti wa Jukwaa (Platform Controls)","Platform Controls")}</h3><button type="button" className="btn btn-sec btn-sm" onClick=${openBrandModal}><${I} n="image"/>${x("Badili Admin DP & App Icon","Edit Admin DP & App Icon")}</button></div>
+          <div className="form-2">
+            <div className="field"><label>${x("Jina la App","App Name")}</label><input value=${settings.appName} onChange=${e=>setSettings({...settings,appName:e.target.value})} maxLength=${60}/></div>
+            <div className="field"><label>${x("Kauli mbiu (Tagline)","Tagline")}</label><input value=${settings.tagline} onChange=${e=>setSettings({...settings,tagline:e.target.value})} maxLength=${160}/></div>
+          </div>
+          <div className="form-2" style=${{marginBottom:"12px"}}>
+            <div className="brand-row">
+              <div className="brand-prev">${safeMedia(settings.adminDp)?html`<img src=${safeMedia(settings.adminDp)} alt="Admin DP" referrerPolicy="no-referrer"/>`:html`<img src="/pwa-192x192.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
+              <div style=${{minWidth:0,flex:1}}>
+                <b style=${{fontSize:"13px"}}>${x("Picha ya Admin (DP)","Admin DP")}</b>
+                <input type="text" style=${{width:"100%",marginTop:"6px",background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"6px 9px",fontSize:"12px",outline:0}} value=${settings.adminDp||""} onChange=${e=>setSettings({...settings,adminDp:e.target.value})} placeholder="Image URL (https://...)"/>
+                <div className="upload-box">
+                  <label className="file-lbl"><${I} n="upload"/>${x("Kutoka Device","From Device")}<input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif" onChange=${e=>uploadBrandImage("adminDp",e,true)}/></label>
+                  ${settings.adminDp&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setSettings({...settings,adminDp:""})}>${x("Ondoa","Clear")}</button>`}
+                </div>
+              </div>
+            </div>
+            <div className="brand-row">
+              <div className="brand-prev">${safeMedia(settings.appIcon)?html`<img src=${safeMedia(settings.appIcon)} alt="App Icon" referrerPolicy="no-referrer"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
+              <div style=${{minWidth:0,flex:1}}>
+                <b style=${{fontSize:"13px"}}>${x("Icon ya App","App Icon")}</b>
+                <input type="text" style=${{width:"100%",marginTop:"6px",background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"6px 9px",fontSize:"12px",outline:0}} value=${settings.appIcon||""} onChange=${e=>setSettings({...settings,appIcon:e.target.value})} placeholder="Image URL (https://...)"/>
+                <div className="upload-box">
+                  <label className="file-lbl"><${I} n="upload"/>${x("Kutoka Device","From Device")}<input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif" onChange=${e=>uploadBrandImage("appIcon",e,true)}/></label>
+                  ${settings.appIcon&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setSettings({...settings,appIcon:""})}>${x("Ondoa","Clear")}</button>`}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="set-row"><div><b>${x("Ruhusu Usajili Mpya","Allow New Registrations")}</b><small>${x("Watumiaji wapya waweze kufungua akaunti","Let new users create accounts")}</small></div><button type="button" className="sw" role="switch" aria-checked=${!!settings.allowRegistration} onClick=${()=>setSettings({...settings,allowRegistration:!settings.allowRegistration})}><i/></button></div>
+          <div className="set-row"><div><b>${x("Washa TV Casting","Enable TV Casting")}</b><small>${x("Chromecast, AirPlay & Smart TV","Chromecast, AirPlay & Smart TV")}</small></div><button type="button" className="sw" role="switch" aria-checked=${!!settings.castingEnabled} onClick=${()=>setSettings({...settings,castingEnabled:!settings.castingEnabled})}><i/></button></div>
+          <div className="set-row"><div><b>${x("Onyesha Matangazo (Ads)","Show Ads Across App")}</b><small>${x("Washa au zima matangazo yote","Global ads switch")}</small></div><button type="button" className="sw" role="switch" aria-checked=${!!settings.adsEnabled} onClick=${()=>setSettings({...settings,adsEnabled:!settings.adsEnabled})}><i/></button></div>
+          <div className="set-row"><div><b>${x("Hali ya Matengenezo","Maintenance Mode")}</b><small>${x("Weka app kwenye matengenezo","Put viewer app in maintenance")}</small></div><button type="button" className="sw" role="switch" aria-checked=${!!settings.maintenance} onClick=${()=>setSettings({...settings,maintenance:!settings.maintenance})}><i/></button></div>
+          <div className="form-2" style=${{marginTop:"12px"}}>
+            <div className="field"><label>${x("Muda wa Preview wa Kawaida (sekunde)","Default Preview Time (seconds)")}</label><input type="number" min="1" max="3600" value=${settings.defaultPreviewSeconds??10} onChange=${e=>setSettings({...settings,defaultPreviewSeconds:e.target.value})}/></div>
+            <div className="field"><label>WhatsApp URL</label><input type="url" value=${settings.whatsapp} onChange=${e=>setSettings({...settings,whatsapp:e.target.value})}/></div>
+          </div>
+          <div className="form-2">
+            <div className="field"><label>Instagram URL</label><input type="url" value=${settings.instagram} onChange=${e=>setSettings({...settings,instagram:e.target.value})}/></div>
+            <div className="field"><label>TikTok URL</label><input type="url" value=${settings.tiktok} onChange=${e=>setSettings({...settings,tiktok:e.target.value})}/></div>
+          </div>
+          <button type="submit" className="btn btn-pri"><${I} n="save"/>${x("Hifadhi Platform Settings","Save Platform Settings")}</button>
+        </form>`}
+      </div>`}
+
+      ${tab==="pricing"&&html`<div>
+        <div className="toolbar">
+          <h3 style=${{margin:0}}>${x("Vifurushi na Bei (Subscription Plans)","Subscription Plans & Pricing")}</h3>
+          <button className="btn btn-pri" onClick=${()=>setPlanModal({name:"",days:30,price:15000,currency:"TZS",quality:"4K",devices:2,badge:"",description:"",active:true})}><${I} n="add"/>${x("Ongeza Bei / Kifurushi","Add Price Plan")}</button>
+        </div>
+        <div className="panel tbl-wrap" style=${{padding:"6px 14px"}}>
+          ${plans.length?html`<table>
+            <thead><tr>
+              <th>${x("Kifurushi & Maelezo","Plan & Description")}</th>
+              <th>${x("Bei","Price")}</th>
+              <th>${x("Muda · Ubora · Vifaa","Duration · Quality · Devices")}</th>
+              <th>${x("Hali","Status")}</th>
+              <th>${x("Vitufe (Actions)","Actions")}</th>
+            </tr></thead>
+            <tbody>${plans.map(pl=>html`<tr key=${pl.id} style=${pl.active?null:{opacity:.6}}>
+              <td><div className="item-cell"><div><b>${pl.name}${pl.badge?" · "+pl.badge:""}</b><small>${pl.description||"—"}</small></div></div></td>
+              <td><b>${Number(pl.price).toLocaleString()} ${pl.currency}</b></td>
+              <td><span className="meta-inline">${pl.days}d · ${pl.quality} · ${pl.devices} ${x("vifaa","devices")}</span></td>
+              <td><span className=${"st "+(pl.active?"ok":"bad")}>${pl.active?x("Inatumika","Active"):x("Imezimwa","Paused")}</span></td>
+              <td><div className="actions">
+                <button className="btn btn-sec btn-sm" onClick=${()=>setPlanModal({...pl})}><${I} n="edit"/>${x("Hariri","Edit")}</button>
+                <button className=${"btn btn-sm "+(pl.active?"btn-warn":"btn-ok")} onClick=${()=>togglePlan(pl)}>${pl.active?x("Zima","Pause"):x("Washa","Activate")}</button>
+                <button className="btn btn-bad btn-sm" onClick=${()=>delPlan(pl.id)}><${I} n="delete"/></button>
+              </div></td>
+            </tr>`)}</tbody>
+          </table>`:html`<p className="empty">${x("Hakuna vifurushi bado.","No pricing plans yet.")}</p>`}
+        </div>
+
+        ${settings&&html`<form className="panel" style=${{maxWidth:"760px"}} onSubmit=${e=>saveSettings(e)}>
+          <div className="panel-h">
+            <div>
+              <h3>${x("HarakaPay Gateway & Njia za Malipo","HarakaPay Gateway & Payment Channels")}</h3>
+              <small style=${{color:"var(--muted)",fontSize:"12px"}}>${x("Malipo ya moja kwa moja ya M-Pesa, Mixx by Yas, Airtel Money & HaloPesa kupitia HarakaPay.","Direct mobile money USSD/STK Push via HarakaPay (M-Pesa, Mixx by Yas, Airtel Money, HaloPesa).")}</small>
+            </div>
+            <span className=${"st "+(health?.services?.harakaPayConfigured?"ok":"warn")}>${health?.services?.harakaPayConfigured?x("HarakaPay API Tayari","HarakaPay API Ready"):x("Weka HARAKAPAY_API_KEY","Set HARAKAPAY_API_KEY")}</span>
+          </div>
+          <div className="set-row" style=${{marginBottom:"12px"}}>
+            <div><b>${x("Washa Malipo ya HarakaPay","Enable HarakaPay Checkout")}</b><small>${x("Ruhusu watazamaji walipie vifurushi na filamu moja kwa moja kwa simu.","Let viewers pay for plans & movies directly with Tanzanian mobile money.")}</small></div>
+            <button type="button" className="sw" role="switch" aria-checked=${settings.harakaPayEnabled!==false} onClick=${()=>setSettings({...settings,harakaPayEnabled:settings.harakaPayEnabled===false})}><i/></button>
+          </div>
+          <div className="form-2">
+            <div className="field"><label>${x("Jina la Biashara (HarakaPay Merchant)","HarakaPay Merchant Name")}</label><input value=${settings.harakaPayMerchantName||""} onChange=${e=>setSettings({...settings,harakaPayMerchantName:e.target.value})} placeholder="Kambo Brand Tv" maxLength=${80}/></div>
+            <div className="field"><label>${x("Namba ya Malipo / Lipa Namba (Hiari)","Lipa Namba / Merchant ID (Fallback)")}</label><input value=${settings.lipaNumber||""} onChange=${e=>setSettings({...settings,lipaNumber:e.target.value})} placeholder=${x("Mfano: 558899 (M-Pesa / Mixx)","e.g. 558899 (Mobile Money / Merchant)")}/></div>
+          </div>
+          <div className="field"><label>${x("Maelezo ya Malipo","Payment Note")}</label><input value=${settings.paymentInfo||""} onChange=${e=>setSettings({...settings,paymentInfo:e.target.value})}/></div>
+          <button type="submit" className="btn btn-pri"><${I} n="save"/>${x("Hifadhi Taarifa za Malipo","Save Payment Details")}</button>
+        </form>`}
+      </div>`}
+
+      ${tab==="health"&&health&&html`<div>
+        <div className=${"health-banner"+(health.status==="maintenance"?" warn":"")}>
+          <div style=${{display:"flex",alignItems:"center",gap:"12px"}}><${I} n=${health.status==="maintenance"?"build_circle":"verified"} cls="mi" style=${{fontSize:"32px"}}/><div><b style=${{fontSize:"16px"}}>${health.status==="maintenance"?x("App ipo kwenye Hali ya Matengenezo","Maintenance Mode Active"):x("Afya ya App ipo Salama (100% Online)","All Systems Operational")}</b><div style=${{fontSize:"12px",color:"var(--muted)"}}>${x("Ukaguzi wa mwisho: ","Last checked: ")}${fmtDate(health.timestamp)} · ${pingMs!==null?`Ping ${pingMs}ms`:""}</div></div></div>
+          <button className="btn btn-sec" onClick=${loadAll}><${I} n="speed"/>${x("Pima Upya","Run Health Check")}</button>
+        </div>
+        <div className="kpis">
+          <div className="kpi"><div className="kpi-top">${x("Muda Hewani","Server Uptime")}<${I} n="schedule"/></div><strong>${fmtClock(health.uptimeSec)}</strong><small>Node ${health.nodeVersion}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Kumbukumbu (RAM)","Memory Usage")}<${I} n="memory"/></div><strong>${health.memoryMB.heapUsed} MB</strong><small>RSS: ${health.memoryMB.rss} MB</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Hifadhi Iliyotumika","Storage Used")}<${I} n="storage"/></div><strong>${health.storage?.isReal?health.storage.usedLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.provider==="r2"?`${health.storage.objectCount} ${x("faili kwenye R2","R2 objects")}${health.storage.usedPct!==null?` · ${health.storage.usedPct}%`:""}`:`${health.storage.objectCount} ${x("faili za uploads","uploaded files")}`):(health.storage?.error||x("Kagua muunganisho","Check server health"))}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Hifadhi Iliyobaki","Storage Available")}<${I} n="cloud_queue"/></div><strong>${health.storage?.isReal?health.storage.availableLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.quotaLabel||`${x("Faili za Ndani","Local Uploads")}: ${health.uploads?.totalMB??0} MB (${health.uploads?.count??0})`):x("Hakuna makadirio ya uongo","No fallback estimate")}</small></div>
+        </div>
+        ${health.storage?.isReal&&html`<div className="panel" style=${{marginBottom:"14px"}}><div className="storage-head"><b>${health.storage.provider==="r2"?`${x("Matumizi Halisi ya Cloudflare R2","Live Cloudflare R2 Storage")}${health.storage.bucket?` · ${health.storage.bucket}`:""}`:x("Matumizi Halisi ya Faili za Server","Live Server Uploads Storage")}</b><span>${health.storage.usedLabel}${health.storage.quotaLabel?` / ${health.storage.quotaLabel}`:""}${health.storage.usedPct!==null?` (${health.storage.usedPct}%)`:""}</span></div><div className=${"storage-bar"+((health.storage.usedPct||0)>=85?" high":"")}><i style=${{width:(health.storage.usedPct!==null?health.storage.usedPct:Math.min(100,health.storage.usedBytes>0?Math.max(4,Math.round(health.storage.usedMB/10)):0))+"%"}}/></div><div className="storage-stats"><span>${x("Imetumika","Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Iliyobaki","Available")}: <strong>${health.storage.availableLabel}</strong></span><span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>${health.storage.provider==="r2"&&html`<span>${x("Faili za Ndani","Local Disk Uploads")}: <strong>${health.storage.localMB} MB (${health.storage.localCount})</strong></span>`}</div></div>`}
+        <div className="grid2">
+          <div className="panel">
+            <div className="panel-h"><h3>${x("Huduma za Mfumo","System Services")}</h3></div>
+            ${[
+              ["Firebase Firestore",!!health.services.firebaseFirestore],
+              ["Cloudflare R2 Storage",!!health.services.r2Storage],
+              ["HarakaPay Payment Gateway",!!health.services.harakaPayConfigured],
+              ["Express API Server",health.services.expressApi],
+              ["Viewer App (/)",health.services.viewerRoute],
+              ["Admin Studio ("+(health.services.adminPath||"Secret URL")+")",health.services.adminRoute],
+              ["Gemini AI Guide Key",health.services.geminiAiKey],
+              [x("Ulinzi wa Login ya Admin","Admin Login Lock"),health.services.adminAuthLocked],
+            ].map(([lb,ok])=>html`<div key=${lb} className="svc-row"><b>${lb}</b><span className=${"st "+(ok?"ok":"warn")}>${ok?x("Imeunganishwa","Connected"):x("Haijawekwa","Not set / Preview")}</span></div>`)}
+          </div>
+          <div className="panel">
+            <div className="panel-h"><h3>${x("Afya ya Maudhui (Media Health)","Catalog Media Health")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setTab("videos")}>${x("Fungua Video Center","Open Video Center")}</button></div>
+            <div className="svc-row"><b>${x("Jumla ya Video/Filamu","Total Titles")}</b><span className="st accent">${health.catalogHealth.total}</span></div>
+            <div className="svc-row"><b>${x("Zenye Link / Faili Halisi","Ready Stream Links")}</b><span className="st ok">${health.catalogHealth.readyVideos}</span></div>
+            <div className="svc-row"><b>${x("Bila Link ya Video (Demo)","Missing Video Source")}</b><span className=${"st "+(health.catalogHealth.missingVideoCount?"warn":"ok")}>${health.catalogHealth.missingVideoCount}</span></div>
+            <div className="svc-row"><b>${x("Video za 18+ Page","18+ Page Items")}</b><span className="st pink">${health.catalogHealth.adultCount}</span></div>
+          </div>
+        </div>
+      </div>`}
+
+      ${tab==="ads_notify"&&html`<div>
+        <div className="tabs">
+          <button className="chip" aria-pressed=${anSubTab==="ads"} onClick=${()=>setAnSubTab("ads")}>${x("Kituo cha Matangazo (Ads)","Ads Center")} (${ads.length})</button>
+          <button className="chip" aria-pressed=${anSubTab==="notify"} onClick=${()=>setAnSubTab("notify")}>${x("Kituo cha Arifa (Notifications)","Notification Center")} (${notes.length})</button>
+        </div>
+
+        ${anSubTab==="ads"&&html`<div>
+          <div className="toolbar">
+            <h3 style=${{margin:0}}>${x("Matangazo ya Biashara & Wadhamini","Sponsor Banners & Video Ads")}</h3>
+            <button className="btn btn-pri" onClick=${()=>setAdModal({title:"",sponsor:"",placement:"home_banner",imageUrl:"",targetUrl:"",active:true})}><${I} n="add_business"/>${x("Ongeza Tangazo","Create Ad")}</button>
+          </div>
+          <div className="panel tbl-wrap" style=${{padding:"6px 14px"}}>
+            ${ads.length?html`<table>
+              <thead><tr><th>${x("Tangazo & Mdhamini","Ad & Sponsor")}</th><th>${x("Mahali","Placement")}</th><th>${x("Takwimu","Stats")}</th><th>${x("Hali","Status")}</th><th>${x("Hatua","Actions")}</th></tr></thead>
+              <tbody>${ads.map(a=>html`<tr key=${a.id}>
+                <td><div className="item-cell"><div><b>${a.title}</b><small>${a.sponsor}${a.targetUrl?" · "+a.targetUrl:""}</small></div></div></td>
+                <td><span className="st accent">${a.placement}</span></td>
+                <td><span className="meta-inline">${a.impressions} views · ${a.clicks} clicks</span></td>
+                <td><span className=${"st "+(a.active?"ok":"muted")}>${a.active?x("Linaonekana","Active"):x("Limezimwa","Paused")}</span></td>
+                <td><div className="actions">
+                  <button className="btn btn-sec btn-sm" onClick=${()=>setAdModal({...a})}><${I} n="edit"/>${x("Hariri","Edit")}</button>
+                  <button className=${"btn btn-sm "+(a.active?"btn-warn":"btn-ok")} onClick=${()=>toggleAd(a)}>${a.active?x("Zima","Pause"):x("Washa","Run")}</button>
+                  <button className="btn btn-bad btn-sm" onClick=${()=>delAd(a.id)}><${I} n="delete"/></button>
+                </div></td>
+              </tr>`)}</tbody>
+            </table>`:html`<p className="empty">${x("Hakuna matangazo bado.","No ads created yet.")}</p>`}
+          </div>
+        </div>`}
+
+        ${anSubTab==="notify"&&html`<div>
+          <div className="panel" style=${{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",flexWrap:"wrap"}}>
+            <div>
+              <b style=${{fontSize:"14px"}}>${x("Arifa za Kifaa (Browser Notifications)","Browser & Device Notifications")}</b>
+              <div style=${{fontSize:"12px",color:"var(--muted)",marginTop:"2px"}}>
+                ${notifPerm==="granted"?x("Zimeruhusiwa — unapokea arifa moja kwa moja kwenye kifaa chako.","Enabled — this device can receive live notifications."):notifPerm==="denied"?x("Zimezuiwa — ruhusu kwenye mipangilio ya kivinjari.","Blocked — allow notifications in your browser site settings."):x("Bonyeza kuomba ruhusa ya arifa kwa kifaa hiki.","Request permission so Admin receives browser/system notifications.")}
+              </div>
+            </div>
+            <div className="actions">
+              <span className=${"st "+(notifPerm==="granted"?"ok":notifPerm==="denied"?"bad":"warn")}>${notifPerm==="granted"?x("Imeruhusiwa","Allowed"):notifPerm==="denied"?x("Imezuiwa","Blocked"):x("Haijaruhusiwa","Not Enabled")}</span>
+              ${notifPerm!=="granted"&&html`<button type="button" className="btn btn-pri btn-sm" onClick=${requestAdminNotify}><${I} n="notifications_active"/>${x("Omba Ruhusa ya Arifa","Enable Notifications")}</button>`}
+              ${notifPerm==="granted"&&html`<button type="button" className="btn btn-sec btn-sm" onClick=${()=>fireSystemNotify("KAMBO BRAND ADMIN",x("Jaribio la arifa limefanikiwa!","Test notification working!"),"/")}><${I} n="notifications"/>${x("Jaribu Arifa","Test Alert")}</button>`}
+            </div>
+          </div>
+          <form className="panel" onSubmit=${sendNotification}>
+            <div className="panel-h"><h3>${x("Tuma Arifa / Tangazo kwa Watumiaji","Send Notification / Broadcast")}</h3></div>
+            <div className="form-2">
+              <div className="field"><label>${x("Kichwa cha Habari","Title")}</label><input value=${noteForm.title} onChange=${e=>setNoteForm({...noteForm,title:e.target.value})} maxLength=${100} placeholder=${x("Mfano: Filamu Mpya Imewekwa!","e.g. New Movie Now Streaming!")}/></div>
+              <div className="form-2">
+                <div className="field"><label>${x("Aina","Type")}</label><select value=${noteForm.type} onChange=${e=>setNoteForm({...noteForm,type:e.target.value})}><option value="release">${x("Video Mpya","New Release")}</option><option value="promo">${x("Ofa / Bei","Promo")}</option><option value="info">${x("Taarifa","Info")}</option><option value="alert">${x("Tahadhari","Alert")}</option></select></div>
+                <div className="field"><label>${x("Walengwa","Audience")}</label><select value=${noteForm.audience} onChange=${e=>setNoteForm({...noteForm,audience:e.target.value})}><option value="all">${x("Watumiaji Wote","All Users")}</option><option value="subscribers">${x("Wenye Vifurushi","Subscribers")}</option><option value="expired">${x("Walioisha Muda","Expired Plans")}</option><option value="adult">${x("Watazamaji 18+","18+ Viewers")}</option></select></div>
+              </div>
+            </div>
+            <div className="field"><label>${x("Ujumbe","Message")}</label><input value=${noteForm.message} onChange=${e=>setNoteForm({...noteForm,message:e.target.value})} maxLength=${400} placeholder=${x("Andika ujumbe utakaowafikia watumiaji...","Write message for viewers...")}/></div>
+            <div style=${{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px"}}>
+              <label className="check"><input type="checkbox" checked=${noteForm.pinAnnouncement} onChange=${e=>setNoteForm({...noteForm,pinAnnouncement:e.target.checked})}/>${x("Pia bandika kama tangazo la juu (Announcement)","Also pin as viewer announcement banner")}</label>
+              <button type="submit" className="btn btn-pri"><${I} n="send"/>${x("Tuma Arifa Sasa","Send Notification")}</button>
+            </div>
+          </form>
+
+          <div className="panel tbl-wrap" style=${{padding:"6px 14px"}}>
+            <div className="panel-h" style=${{padding:"10px 0 4px"}}><h3>${x("Arifa Zilizotumwa","Sent Notifications")} (${notes.length})</h3></div>
+            ${notes.length?html`<table>
+              <thead><tr><th>${x("Kichwa & Ujumbe","Title & Message")}</th><th>${x("Aina","Type")}</th><th>${x("Walengwa","Audience")}</th><th>${x("Tarehe","Date")}</th><th>${x("Hatua","Action")}</th></tr></thead>
+              <tbody>${notes.map(n=>html`<tr key=${n.id}>
+                <td><div className="item-cell"><div><b>${n.title}</b><small>${n.message}</small></div></div></td>
+                <td><span className="st accent">${n.type}</span></td>
+                <td><span className="meta-inline">${n.audience}</span></td>
+                <td><span className="meta-inline">${fmtDate(n.createdAt)}</span></td>
+                <td><button className="btn btn-bad btn-sm" onClick=${()=>delNotification(n.id)}><${I} n="delete"/></button></td>
+              </tr>`)}</tbody>
+            </table>`:html`<p className="empty">${x("Hakuna arifa zilizotumwa.","No notifications sent yet.")}</p>`}
+          </div>
+        </div>`}
+      </div>`}
+
+      ${tab==="contacts"&&html`<div>
+        <div className="panel">
+          <div className="panel-h">
+            <div>
+              <h3>${x("Mitandao ya Kijamii & Icons (Social Media Channels)","Social Media Channels & Custom Icons")}</h3>
+              <small style=${{color:"var(--muted)",fontSize:"12px"}}>${x("Pakia picha ya icon ya mtandao na mfumo utaondoa background kiotomatiki ili ibaki icon safi.","Upload any social media icon image and background is automatically removed cleanly.")}</small>
+            </div>
+            <div className="actions">
+              ${socialLinks.length===0&&html`<button type="button" className="btn btn-sec btn-sm" disabled=${busy} onClick=${importDefaultSocials}><${I} n="auto_fix_high"/>${x("Weka za Mwanzo","Add Starter Channels")}</button>`}
+              <button type="button" className="btn btn-pri" onClick=${()=>setSocialModal({name:"",url:"",iconUrl:"",handle:"",sortOrder:socialLinks.length,active:true})}><${I} n="add_link"/>${x("Ongeza Mtandao","Add Social Media")}</button>
+            </div>
+          </div>
+
+          ${socialLinks.length?html`<div className="soc-grid">
+            ${socialLinks.map(s=>{
+              const ic=safeMedia(s.iconUrl);
+              return html`<div key=${s.id} className=${"soc-card"+(s.active===false?" off":"")}>
+                <div className="soc-card-l">
+                  <div className="soc-ic bg-checker">${ic?html`<img src=${ic} alt=${s.name} referrerPolicy="no-referrer"/>`:html`<${I} n="share" style=${{color:"var(--accent)"}}/>`}</div>
+                  <div style=${{minWidth:0,flex:1}}>
+                    <b>${s.name}</b>
+                    <small>${s.handle||s.url}</small>
+                    <small style=${{color:s.active!==false?"var(--ok)":"var(--warn)"}}>${s.active!==false?x("Inaonekana","Active"):x("Imefichwa","Hidden")} · #${(Number(s.sortOrder)||0)+1}</small>
+                  </div>
+                </div>
+                <div className="actions">
+                  <button type="button" className="btn btn-sec btn-sm" onClick=${()=>setSocialModal({...s})} title=${x("Hariri","Edit")}><${I} n="edit"/></button>
+                  <button type="button" className=${"btn btn-sm "+(s.active!==false?"btn-warn":"btn-ok")} onClick=${()=>toggleSocialLink(s)} title=${s.active!==false?x("Ficha","Hide"):x("Onyesha","Show")}><${I} n=${s.active!==false?"visibility_off":"visibility"}/></button>
+                  <button type="button" className="btn btn-bad btn-sm" onClick=${()=>delSocialLink(s.id)}>${confirmDel==="soc:"+s.id?x("Futa?","Sure?"):html`<${I} n="delete"/>`}</button>
+                </div>
+              </div>`;
+            })}
+          </div>`:html`<p className="empty">${x("Hakuna mitandao iliyoongezwa bado. Bonyeza 'Ongeza Mtandao' kupakia icon na link.","No social media channels added yet. Click 'Add Social Media' to add links & auto-transparent icons.")}</p>`}
+        </div>
+
+        ${settings&&html`<form className="panel" onSubmit=${e=>saveSettings(e)}>
+          <div className="panel-h"><h3>${x("Taarifa za Msaada za App (App Support Info)","App Support Info")}</h3></div>
+          <div className="form-2">
+            <div className="field"><label>${x("Barua Pepe ya Msaada (Support Email)","Support Email")}</label><input type="email" value=${settings.supportEmail||""} onChange=${e=>setSettings({...settings,supportEmail:e.target.value})} placeholder="support@kambobrandtv.com" maxLength=${160}/></div>
+            <div className="field"><label>${x("Namba ya Simu / WhatsApp Hotline","Support Phone / Hotline")}</label><input type="text" value=${settings.supportPhone||""} onChange=${e=>setSettings({...settings,supportPhone:e.target.value})} placeholder="+255 7XX XXX XXX" maxLength=${60}/></div>
+          </div>
+          <div className="form-2">
+            <div className="field"><label>${x("Saa za Huduma (Support Hours)","Support Hours")}</label><input type="text" value=${settings.supportHours||""} onChange=${e=>setSettings({...settings,supportHours:e.target.value})} placeholder="Mon–Sun · 08:00 – 22:00 EAT" maxLength=${120}/></div>
+            <div className="field"><label>${x("Mahali / Ofisi (Location)","Office / Address")}</label><input type="text" value=${settings.supportAddress||""} onChange=${e=>setSettings({...settings,supportAddress:e.target.value})} placeholder="Dar es Salaam, Tanzania" maxLength=${200}/></div>
+          </div>
+          <div className="field"><label>${x("Maelezo ya Ziada ya Msaada (Support Note)","Customer Support Note")}</label><textarea value=${settings.supportNote||""} onChange=${e=>setSettings({...settings,supportNote:e.target.value})} maxLength=${600} placeholder=${x("Andika maelekezo ya msaada kwa watazamaji...","Instructions on how viewers can reach your support team...")}/></div>
+          <button type="submit" className="btn btn-pri"><${I} n="save"/>${x("Hifadhi App Support Info","Save Support Info")}</button>
+        </form>`}
+
+        ${settings&&html`<form className="panel" onSubmit=${e=>saveSettings(e)}>
+          <div className="panel-h">
+            <div>
+              <h3>${x("Sera ya Faragha, Masharti & Terms of Use","Privacy Policy, Terms & Terms of Use")}</h3>
+              <small style=${{color:"var(--muted)",fontSize:"12px"}}>${x("Kila ukurasa hufunguka kwenye ukurasa kamili mweusi (#000) wenye maandishi meupe (#fff) ndani ya Viewer App.","Each document opens as a dedicated full-page black screen (#000) with crisp white text (#fff) in the Viewer App.")}</small>
+            </div>
+            <button type="button" className="btn btn-sec btn-sm" onClick=${applyLegalTemplate}><${I} n="description"/>${x("Jaza Mfano (Template)","Fill Starter Template")}</button>
+          </div>
+          <div className="field">
+            <label>${x("Sera ya Faragha (Privacy Policy)","Privacy Policy")} <span className="meta-inline">(${(settings.privacyText||"").length}/8000)</span></label>
+            <textarea className="legal-area" value=${settings.privacyText||""} onChange=${e=>setSettings({...settings,privacyText:e.target.value})} maxLength=${8000} placeholder=${x("Andika sera ya faragha ya Kambo Brand Tv...","Write your Privacy Policy here...")}/>
+          </div>
+          <div className="field">
+            <label>${x("Vigezo na Masharti (Terms & Conditions)","Terms & Conditions")} <span className="meta-inline">(${(settings.termsText||"").length}/8000)</span></label>
+            <textarea className="legal-area" value=${settings.termsText||""} onChange=${e=>setSettings({...settings,termsText:e.target.value})} maxLength=${8000} placeholder=${x("Andika vigezo na masharti...","Write your Terms & Conditions here...")}/>
+          </div>
+          <div className="field">
+            <label>${x("Masharti ya Matumizi (Terms of Use — Ukurasa Tofauti)","Terms of Use (Separate Page)")} <span className="meta-inline">(${(settings.termsOfUseText||"").length}/8000)</span></label>
+            <textarea className="legal-area" value=${settings.termsOfUseText||""} onChange=${e=>setSettings({...settings,termsOfUseText:e.target.value})} maxLength=${8000} placeholder=${x("Andika masharti ya matumizi ya Kambo Brand Tv...","Write your Terms of Use here...")}/>
+          </div>
+          <button type="submit" className="btn btn-pri"><${I} n="save"/>${x("Hifadhi Kurasa za Sheria","Save Legal Pages")}</button>
+        </form>`}
+      </div>`}
+    </main>
+
+    ${socialModal&&html`<div className="veil" onClick=${()=>setSocialModal(null)}><div className="modal" style=${{maxWidth:"500px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${socialModal.id?x("Hariri Mtandao wa Kijamii","Edit Social Media Channel"):x("Ongeza Mtandao wa Kijamii","Add Social Media Channel")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setSocialModal(null)}>✕</button></div>
+      <form onSubmit=${saveSocialLink}>
+        <div className="preset-row">
+          ${[["WhatsApp","https://wa.me/"],["Instagram","https://www.instagram.com/"],["TikTok","https://www.tiktok.com/"],["YouTube","https://www.youtube.com/"],["Facebook","https://www.facebook.com/"],["X (Twitter)","https://x.com/"],["Telegram","https://t.me/"]].map(([nm,defU])=>html`<button key=${nm} type="button" className="preset-btn" onClick=${()=>setSocialModal(old=>({...old,name:nm,url:old.url&&old.url.startsWith("http")?old.url:defU}))}>${nm}</button>`)}
+        </div>
+        <div className="form-2">
+          <div className="field"><label>${x("Jina la Mtandao","Platform Name")}</label><input value=${socialModal.name} onChange=${e=>setSocialModal({...socialModal,name:e.target.value})} placeholder="WhatsApp / Instagram" maxLength=${60} required/></div>
+          <div className="field"><label>${x("Handle / Maelezo mafupi","Handle / Label")}</label><input value=${socialModal.handle||""} onChange=${e=>setSocialModal({...socialModal,handle:e.target.value})} placeholder="@kambobrandtv" maxLength=${100}/></div>
+        </div>
+        <div className="field"><label>${x("Link Kamili (URL)","Link URL")}</label><input type="url" value=${socialModal.url} onChange=${e=>setSocialModal({...socialModal,url:e.target.value})} placeholder="https://wa.me/2557..." required/></div>
+        <div className="media-box">
+          <div className="media-head">
+            <label>${x("Icon ya Mtandao (Auto Remove BG)","Channel Icon Image (Auto Remove BG)")}</label>
+            <label className="check" style=${{margin:0,fontSize:"12px"}}><input type="checkbox" checked=${socAutoBg} onChange=${e=>setSocAutoBg(e.target.checked)}/>${x("Ondoa BG Auto","Auto Remove BG")}</label>
+          </div>
+          <div className="media-body">
+            <div className="soc-ic bg-checker" style=${{width:"56px",height:"56px"}}>${safeMedia(socialModal.iconUrl)?html`<img style=${{width:"42px",height:"42px"}} src=${safeMedia(socialModal.iconUrl)} alt="Icon Preview" referrerPolicy="no-referrer"/>`:html`<${I} n="image"/>`}</div>
+            <div className="media-ctrl">
+              <input type="text" style=${{width:"100%",background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"7px 10px",fontSize:"12px",outline:0}} value=${socialModal.iconUrl||""} onChange=${e=>setSocialModal({...socialModal,iconUrl:e.target.value})} placeholder="https://... or /uploads/..."/>
+              <div className="upload-box">
+                <label className="file-lbl"><${I} n="auto_fix_high"/>${socUploadBusy?x("Inaondoa BG...","Processing..."):x("Pakia Icon Image","Upload Icon Image")}<input type="file" accept="image/*,.png,.jpg,.jpeg,.webp" onChange=${uploadSocialIcon}/></label>
+                ${socialModal.iconUrl&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setSocialModal({...socialModal,iconUrl:""})}>${x("Ondoa","Clear")}</button>`}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="form-2">
+          <div className="field"><label>${x("Mpangilio (Sort Order)","Sort Order")}</label><input type="number" min="0" max="1000" value=${socialModal.sortOrder??0} onChange=${e=>setSocialModal({...socialModal,sortOrder:e.target.value})}/></div>
+          <div className="field" style=${{display:"flex",alignItems:"flex-end",paddingBottom:"6px"}}><label className="check" style=${{margin:0}}><input type="checkbox" checked=${socialModal.active!==false} onChange=${e=>setSocialModal({...socialModal,active:e.target.checked})}/>${x("Onyesha kwa Watazamaji","Visible on App")}</label></div>
+        </div>
+        <button type="submit" className="btn btn-pri btn-wide" disabled=${socUploadBusy}><${I} n="save"/>${x("Hifadhi Mtandao","Save Social Channel")}</button>
+      </form>
+    </div></div>`}
+
+    ${editItem&&html`<div className="veil" onClick=${()=>setEditItem(null)}><div className="modal" onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${x("Hariri Video","Edit Video")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setEditItem(null)}>✕</button></div>
+      <${ContentForm} item=${editItem} categories=${cats} lang=${lang} uploadFile=${uploadFile} onSave=${saveContent} onCancel=${()=>setEditItem(null)}/>
+    </div></div>`}
+
+    ${newUserModal&&html`<div className="veil" onClick=${()=>setNewUserModal(false)}><div className="modal" style=${{maxWidth:"440px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${x("Ongeza Mtumiaji Mpya","Create New User")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setNewUserModal(false)}>✕</button></div>
+      <form onSubmit=${addUser}>
+        <div className="field"><label>${x("Jina kamili","Full Name")}</label><input value=${nu.name} onChange=${e=>setNu({...nu,name:e.target.value})} required/></div>
+        <div className="field"><label>Email</label><input type="email" value=${nu.email} onChange=${e=>setNu({...nu,email:e.target.value})} required/></div>
+        <div className="field"><label>${x("Neno la siri","Password")}</label><input type="password" value=${nu.password} onChange=${e=>setNu({...nu,password:e.target.value})} required minLength=${6}/></div>
+        <div className="field"><label>${x("Wajibu / Ruhusa (Role)","Role / Access Level")}</label><select value=${nu.role} onChange=${e=>setNu({...nu,role:e.target.value})}><option value="user">${x("Mtumiaji wa Kawaida","Viewer (Plan-based)")}</option><option value="full_access">${x("Full Access (Video Zote Bure)","Full Access (All Videos Unlocked)")}</option><option value="admin">Admin</option></select></div>
+        <div className="form-2">
+          <div className="field"><label>${x("Kifurushi","Plan")}</label><input value=${nu.planName} onChange=${e=>setNu({...nu,planName:e.target.value})}/></div>
+          <div className="field"><label>${x("Siku za bure/mwanzo","Initial Days")}</label><input type="number" min="0" max="3650" value=${nu.days} onChange=${e=>setNu({...nu,days:e.target.value})}/></div>
+        </div>
+        <button type="submit" className="btn btn-pri btn-wide">${x("Fungua Akaunti ya Mtumiaji","Create User")}</button>
+      </form>
+    </div></div>`}
+
+    ${editUserModal&&html`<div className="veil" onClick=${()=>setEditUserModal(null)}><div className="modal" style=${{maxWidth:"460px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${x("Hariri Mtumiaji, Kifurushi & Role","Edit User Plan & Role")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setEditUserModal(null)}>✕</button></div>
+      <form onSubmit=${saveEditedUser}>
+        <p style=${{margin:"0 0 12px",fontSize:"13px",color:"var(--muted)"}}><b>${editUserModal.user.name}</b> · ${editUserModal.user.email}</p>
+        <div className="form-2">
+          <div className="field">
+            <label>${x("Wajibu (Role)","Role / Access Level")}</label>
+            <select value=${editUserModal.role} onChange=${e=>setEditUserModal({...editUserModal,role:e.target.value})}>
+              <option value="user">${x("Mtumiaji wa Kawaida","Viewer (Plan-based)")}</option>
+              <option value="full_access">${x("Full Access (Video Zote)","Full Access (All Access)")}</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>${x("Hali ya Akaunti","Account Status")}</label>
+            <select value=${editUserModal.status} onChange=${e=>setEditUserModal({...editUserModal,status:e.target.value})}>
+              <option value="active">${x("Hai (Active)","Active")}</option>
+              <option value="suspended">${x("Imefungiwa (Suspended)","Suspended")}</option>
+            </select>
+          </div>
+        </div>
+        <div className="field">
+          <label>${x("Chagua Kifurushi Kutoka Price Center","Select Subscription Plan Preset")}</label>
+          <select value=${editUserModal.planPreset} onChange=${e=>{
+            const val=e.target.value;
+            if(val==="revoke"){
+              setEditUserModal({...editUserModal,planPreset:val,planName:"",days:"0",revoke:true});
+            }else if(val==="keep"){
+              setEditUserModal({...editUserModal,planPreset:val,revoke:false});
+            }else{
+              const pl=plans.find(p=>p.id===val);
+              if(pl)setEditUserModal({...editUserModal,planPreset:val,planName:pl.name,days:String(pl.days),revoke:false});
+            }
+          }}>
+            <option value="keep">${x("— Weka kifurushi maalum chini —","— Custom / Keep Below —")}</option>
+            ${plans.map(pl=>html`<option key=${pl.id} value=${pl.id}>${pl.name} (${pl.days}d · ${Number(pl.price).toLocaleString()} ${pl.currency})</option>`)}
+            <option value="revoke">${x("Ondoa Kifurushi (Free / Revoke)","No Plan / Revoke Subscription")}</option>
+          </select>
+        </div>
+        <div className="form-2">
+          <div className="field"><label>${x("Jina la Kifurushi","Plan Name")}</label><input disabled=${editUserModal.revoke} value=${editUserModal.planName} onChange=${e=>setEditUserModal({...editUserModal,planName:e.target.value})} placeholder="Monthly / VIP"/></div>
+          <div className="field"><label>${x("Siku Zilizobaki (0 = Ondoa)","Days Remaining (0 = Revoke)")}</label><input type="number" min="0" max="3650" value=${editUserModal.days} onChange=${e=>{const d=e.target.value;setEditUserModal({...editUserModal,days:d,revoke:d==="0"})}}/></div>
+        </div>
+        <div style=${{display:"flex",justifyContent:"flex-end",gap:"8px",marginTop:"8px"}}>
+          <button type="button" className="btn btn-sec" onClick=${()=>setEditUserModal(null)}>${x("Ghairi","Cancel")}</button>
+          <button type="submit" className="btn btn-pri"><${I} n="save"/>${x("Hifadhi Mabadiliko","Save Changes")}</button>
+        </div>
+      </form>
+    </div></div>`}
+
+    ${planModal&&html`<div className="veil" onClick=${()=>setPlanModal(null)}><div className="modal" style=${{maxWidth:"460px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${planModal.id?x("Hariri Kifurushi","Edit Price Plan"):x("Ongeza Kifurushi kipya","Add Price Plan")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setPlanModal(null)}>✕</button></div>
+      <form onSubmit=${savePlan}>
+        <div className="field"><label>${x("Jina la Kifurushi","Plan Name")}</label><input value=${planModal.name} onChange=${e=>setPlanModal({...planModal,name:e.target.value})} placeholder=${x("Mfano: Mwezi 1 VIP","e.g. 1 Month VIP")} required/></div>
+        <div className="form-2">
+          <div className="field"><label>${x("Bei","Price")}</label><input type="number" min="0" value=${planModal.price} onChange=${e=>setPlanModal({...planModal,price:e.target.value})} required/></div>
+          <div className="field"><label>${x("Sarafu","Currency")}</label><select value=${planModal.currency} onChange=${e=>setPlanModal({...planModal,currency:e.target.value})}><option value="TZS">TZS</option><option value="KES">KES</option><option value="USD">USD</option></select></div>
+        </div>
+        <div className="form-2">
+          <div className="field"><label>${x("Muda (Siku)","Days")}</label><input type="number" min="1" max="3650" value=${planModal.days} onChange=${e=>setPlanModal({...planModal,days:e.target.value})} required/></div>
+          <div className="field"><label>${x("Ubora","Quality")}</label><select value=${planModal.quality} onChange=${e=>setPlanModal({...planModal,quality:e.target.value})}><option value="HD">HD</option><option value="Full HD">Full HD</option><option value="4K">4K</option></select></div>
+        </div>
+        <div className="form-2">
+          <div className="field"><label>${x("Idadi ya Vifaa","Devices")}</label><input type="number" min="1" max="10" value=${planModal.devices} onChange=${e=>setPlanModal({...planModal,devices:e.target.value})}/></div>
+          <div className="field"><label>${x("Beji (Badge)","Badge")}</label><input value=${planModal.badge} onChange=${e=>setPlanModal({...planModal,badge:e.target.value})} placeholder=${x("Maarufu / Okoa 20%","Popular / Save 20%")}/></div>
+        </div>
+        <div className="field"><label>${x("Maelezo","Description")}</label><input value=${planModal.description} onChange=${e=>setPlanModal({...planModal,description:e.target.value})}/></div>
+        <button type="submit" className="btn btn-pri btn-wide">${x("Hifadhi Kifurushi","Save Plan")}</button>
+      </form>
+    </div></div>`}
+
+    ${adModal&&html`<div className="veil" onClick=${()=>setAdModal(null)}><div className="modal" style=${{maxWidth:"480px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${adModal.id?x("Hariri Tangazo","Edit Ad"):x("Ongeza Tangazo Jipya","Create Ad")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setAdModal(null)}>✕</button></div>
+      <form onSubmit=${saveAd}>
+        <div className="field"><label>${x("Kichwa cha Tangazo","Ad Title")}</label><input value=${adModal.title} onChange=${e=>setAdModal({...adModal,title:e.target.value})} required/></div>
+        <div className="form-2">
+          <div className="field"><label>${x("Mdhamini / Kampuni","Sponsor")}</label><input value=${adModal.sponsor} onChange=${e=>setAdModal({...adModal,sponsor:e.target.value})}/></div>
+          <div className="field"><label>${x("Mahali pa Kuonekana","Placement")}</label><select value=${adModal.placement} onChange=${e=>setAdModal({...adModal,placement:e.target.value})}><option value="home_banner">Home Banner</option><option value="pre_roll">Pre-roll Video</option><option value="between_rows">Between Rows</option><option value="adult_18">18+ Page</option></select></div>
+        </div>
+        <${MediaField}
+          label=${x("Picha ya Tangazo — URL au Kutoka Device (hiari)","Ad Banner Image — URL or Upload from Device (optional)")}
+          value=${adModal.imageUrl}
+          onChange=${v=>setAdModal({...adModal,imageUrl:v})}
+          kind="wide-image"
+          accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif"
+          placeholder="https://cdn.example.com/banner.jpg"
+          lang=${lang}
+          uploadFile=${uploadFile}
+        />
+        <div className="field"><label>${x("Link ya Kufungua (https://...)","Click Target URL")}</label><input type="url" value=${adModal.targetUrl} onChange=${e=>setAdModal({...adModal,targetUrl:e.target.value})} placeholder="https://..."/></div>
+        <button type="submit" className="btn btn-pri btn-wide">${x("Hifadhi Tangazo","Save Ad")}</button>
+      </form>
+    </div></div>`}
+
+    ${brandModal&&html`<div className="veil" onClick=${()=>setBrandModal(null)}><div className="modal" style=${{maxWidth:"480px"}} onClick=${e=>e.stopPropagation()}>
+      <div className="modal-h"><h3>${x("Admin DP & Icon ya App","Admin DP & App Icon")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setBrandModal(null)}>✕</button></div>
+      <form onSubmit=${saveBrandModal}>
+        <div className="brand-row" style=${{marginBottom:"12px"}}>
+          <div className="brand-prev">${safeMedia(brandModal.adminDp)?html`<img src=${safeMedia(brandModal.adminDp)} alt="Admin DP"/>`:"KB"}</div>
+          <div style=${{minWidth:0,flex:1}}>
+            <b style=${{fontSize:"13.5px"}}>${x("Admin DP (Picha ya KB)","Admin DP (Replaces KB)")}</b>
+            <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px",marginTop:"2px"}}>${x("Inaonekana pale kwenye KB juu kushoto","Shown in the KB badge at the top left")}</small>
+            <div className="upload-box">
+              <label className="file-lbl"><${I} n="upload"/>${brandBusy?x("Inapakia...","Uploading..."):x("Pakia DP","Upload DP")}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange=${e=>uploadBrandImage("adminDp",e)}/></label>
+              ${brandModal.adminDp&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setBrandModal({...brandModal,adminDp:""})}>${x("Ondoa (Rudisha KB)","Reset to KB")}</button>`}
+            </div>
+          </div>
+        </div>
+        <div className="field"><label>${x("Au weka link ya Admin DP (URL)","Or Admin DP Image URL")}</label><input type="text" value=${brandModal.adminDp} onChange=${e=>setBrandModal({...brandModal,adminDp:e.target.value})} placeholder="https://... or /uploads/..."/></div>
+
+        <div className="brand-row" style=${{marginBottom:"12px",marginTop:"14px"}}>
+          <div className="brand-prev">${safeMedia(brandModal.appIcon)?html`<img src=${safeMedia(brandModal.appIcon)} alt="App Icon"/>`:html`<${I} n="tv"/>`}</div>
+          <div style=${{minWidth:0,flex:1}}>
+            <b style=${{fontSize:"13.5px"}}>${x("Icon ya App (App Icon)","App Icon")}</b>
+            <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px",marginTop:"2px"}}>${x("Inabadilisha logo ya Viewer App & favicon ya kivinjari","Updates the Viewer App brand logo & browser tab icon")}</small>
+            <div className="upload-box">
+              <label className="file-lbl"><${I} n="upload"/>${brandBusy?x("Inapakia...","Uploading..."):x("Pakia Icon","Upload Icon")}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange=${e=>uploadBrandImage("appIcon",e)}/></label>
+              ${brandModal.appIcon&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setBrandModal({...brandModal,appIcon:""})}>${x("Ondoa Icon","Clear Icon")}</button>`}
+            </div>
+          </div>
+        </div>
+        <div className="field"><label>${x("Au weka link ya App Icon (URL)","Or App Icon Image URL")}</label><input type="text" value=${brandModal.appIcon} onChange=${e=>setBrandModal({...brandModal,appIcon:e.target.value})} placeholder="https://... or /uploads/..."/></div>
+
+        <div className="actions" style=${{justifyContent:"flex-end",marginTop:"12px"}}>
+          <button type="button" className="btn btn-sec" onClick=${()=>setBrandModal(null)}>${x("Ghairi","Cancel")}</button>
+          <button type="submit" className="btn btn-pri" disabled=${brandBusy}><${I} n="save"/>${x("Hifadhi","Save")}</button>
+        </div>
+      </form>
+    </div></div>`}
+
+    ${sidePanel&&html`<div className="sp-backdrop" onClick=${()=>setSidePanel(false)}>
+      <aside className="sp-drawer" role="dialog" aria-modal="true" aria-label=${x("Mipangilio ya Admin","Admin Settings")} onClick=${e=>e.stopPropagation()}>
+        <div className="sp-head">
+          <h2><${I} n="settings"/>${x("Mipangilio ya Admin","Admin Settings")}</h2>
+          <button type="button" className="btn btn-sec btn-sm" onClick=${()=>setSidePanel(false)} aria-label=${x("Funga","Close")}>✕</button>
+        </div>
+
+        <div className="sp-sec">
+          <div className="sp-label">${x("Muonekano & DP","Admin DP & App Icon")}</div>
+          <div className="brand-row">
+            <div className="brand-prev">${adminDpUrl?html`<img src=${adminDpUrl} alt="Admin DP"/>`:"KB"}</div>
+            <div style=${{minWidth:0,flex:1}}>
+              <b style=${{fontSize:"13px"}}>KAMBO BRAND ADMIN</b>
+              <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px"}}>${appIconUrl?x("App Icon imewekwa","Custom App Icon active"):x("App Icon ya kawaida","Default App Icon")}</small>
+            </div>
+          </div>
+          <button type="button" className="sp-link" onClick=${()=>{setSidePanel(false);openBrandModal()}}>
+            <span className="sp-link-l"><${I} n="photo_camera"/>${x("Weka Admin DP & Badili App Icon","Set Admin DP & Change App Icon")}</span>
+            <${I} n="chevron_right"/>
+          </button>
+        </div>
+
+        <div className="sp-sec">
+          <div className="sp-label">${x("Lugha ya Panel (Language)","Panel Language")}</div>
+          <p className="sp-hint">${x("Chagua lugha unayotaka kutumia kwenye Admin Studio.","English is used by default. Switch language anytime.")}</p>
+          <div className="lang-grid">
+            <button type="button" className="lang-opt" aria-pressed=${lang==="en"} onClick=${()=>{setLang("en");say("Language switched to English")}}>
+              <b>English</b>
+              <small>${x("Lugha kuu (Default)","Default")}</small>
+            </button>
+            <button type="button" className="lang-opt" aria-pressed=${lang==="sw"} onClick=${()=>{setLang("sw");say("Lugha imebadilishwa kuwa Kiswahili")}}>
+              <b>Kiswahili</b>
+              <small>Swahili</small>
+            </button>
+          </div>
+        </div>
+
+        <div className="sp-sec">
+          <div className="sp-label">${x("Arifa & Sakinisha App","Notifications & App")}</div>
+          <div className="sp-nav">
+            <button type="button" className="sp-link" onClick=${requestAdminNotify}>
+              <span className="sp-link-l"><${I} n=${notifPerm==="granted"?"notifications_active":"notifications_none"}/>${notifPerm==="granted"?x("Arifa Zimewashwa (Jaribu)","Notifications Enabled (Test)"):x("Omba Ruhusa ya Arifa","Enable Notifications")}</span>
+              <span className=${"st "+(notifPerm==="granted"?"ok":notifPerm==="denied"?"bad":"warn")}>${notifPerm==="granted"?"ON":notifPerm==="denied"?"OFF":"Ask"}</span>
+            </button>
+            ${!isInstalled&&html`<button type="button" className="sp-link" onClick=${()=>{setSidePanel(false);triggerInstall()}}>
+              <span className="sp-link-l"><${I} n="install_mobile"/>Install App</span>
+              <${I} n="download"/>
+            </button>`}
+          </div>
+        </div>
+
+        <div className="sp-sec">
+          <div className="sp-label">${x("Njia za Haraka","Quick Navigation")}</div>
+          <div className="sp-nav">
+            <button type="button" className="sp-link" onClick=${()=>{setTab("platform");setSidePanel(false)}}>
+              <span className="sp-link-l"><${I} n="tune"/>${x("Platform & Makundi","Platform & Categories")}</span>
+              <${I} n="chevron_right"/>
+            </button>
+            <button type="button" className="sp-link" onClick=${()=>{setTab("health");setSidePanel(false)}}>
+              <span className="sp-link-l"><${I} n="monitor_heart"/>${x("Afya ya App","App Health")}</span>
+              <${I} n="chevron_right"/>
+            </button>
+            <button type="button" className="sp-link" onClick=${()=>{setTab("contacts");setSidePanel(false)}}>
+              <span className="sp-link-l"><${I} n="contact_support"/>${x("Contacts & Legal","Contacts & Legal")}</span>
+              <${I} n="chevron_right"/>
+            </button>
+            <a className="sp-link" href="/" target="_blank" rel="noopener noreferrer" onClick=${()=>setSidePanel(false)}>
+              <span className="sp-link-l"><${I} n="open_in_new"/>${x("Fungua App ya Watazamaji","Open Viewer App")}</span>
+              <${I} n="chevron_right"/>
+            </a>
+          </div>
+        </div>
+
+        <div className="sp-sec" style=${{marginTop:"auto"}}>
+          <button type="button" className="btn btn-bad btn-wide" onClick=${()=>{setSidePanel(false);logout()}}><${I} n="logout"/>${x("Ondoka kwenye Admin","Sign out of Admin")}</button>
+        </div>
+      </aside>
+    </div>`}
+
+    ${installModalEl}
+
+    ${toast&&html`<div className="toast" role="status">${toast}</div>`}
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${AdminApp}/>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Viewer or admin user account and subscription record",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "full_access", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "subscriptionEndsAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "subTotalDays": {
+          "type": "number"
+        },
+        "expiredPlanName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lastExpiredAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "role", "status", "planName", "subTotalDays", "createdAt", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Saved content item in a user's personal watchlist",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["itemId", "userId", "createdAt"]
+    },
+    "HistoryItem": {
+      "title": "HistoryItem",
+      "description": "Playback progress item in a user's watch history",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "progress": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["itemId", "userId", "progress", "updatedAt"]
+    },
+    "CategoryItem": {
+      "title": "CategoryItem",
+      "description": "Content category configuration managed by Admin",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "isAdult": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "visible", "isAdult", "updatedAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Video, movie, series, biography, or audio catalog item",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["movie", "series", "biography", "audio", "clip", "video"]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "rating": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "subtitleUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "price": {
+          "type": "number"
+        },
+        "previewSeconds": {
+          "type": "number"
+        },
+        "adult": {
+          "type": "boolean"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "views": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "type", "category", "thumbnail", "videoUrl", "price", "adult", "featured", "views", "createdAt", "updatedAt"]
+    },
+    "PlanItem": {
+      "title": "PlanItem",
+      "description": "Subscription pricing plan",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "days": {
+          "type": "number"
+        },
+        "price": {
+          "type": "number"
+        },
+        "features": {
+          "type": "array"
+        },
+        "popular": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "days", "price", "features", "popular", "active", "updatedAt"]
+    },
+    "AdItem": {
+      "title": "AdItem",
+      "description": "Promotional banner ad",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "sponsor": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "linkUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "placement": {
+          "type": "string",
+          "enum": ["home_banner", "pre_roll", "between_rows", "adult_18", "player_banner", "popup"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "imageUrl", "linkUrl", "placement", "active", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Broadcast announcement from Admin to Viewers",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "audience": {
+          "type": "string",
+          "enum": ["all", "subscribers", "expired", "adult", "vip", "free"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["release", "promo", "info", "alert", "system"]
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "message", "audience", "type", "createdBy", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Platform branding and access controls",
+      "type": "object",
+      "properties": {
+        "appName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "maintenance": {
+          "type": "boolean"
+        },
+        "allowRegistration": {
+          "type": "boolean"
+        },
+        "castingEnabled": {
+          "type": "boolean"
+        },
+        "adsEnabled": {
+          "type": "boolean"
+        },
+        "requireAuthForCatalog": {
+          "type": "boolean"
+        },
+        "defaultPlanDays": {
+          "type": "number"
+        },
+        "defaultPreviewSeconds": {
+          "type": "number"
+        },
+        "adminDp": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "appIcon": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "lipaNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentInfo": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "harakaPayEnabled": {
+          "type": "boolean"
+        },
+        "harakaPayMerchantName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "instagram": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tiktok": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "supportPhone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "supportHours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supportAddress": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supportNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "privacyText": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "termsText": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "termsOfUseText": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["appName", "tagline", "maintenance", "allowRegistration", "requireAuthForCatalog", "defaultPlanDays", "adminDp", "appIcon", "updatedAt"]
+    },
+    "SocialLink": {
+      "title": "SocialLink",
+      "description": "Social media channel with custom transparent icon managed in Admin Contacts Center",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "iconUrl": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "url", "active", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Verified admin user registry",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and subscription state"
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User personal watchlist entries"
+    },
+    "/users/{userId}/history/{itemId}": {
+      "schema": { "$ref": "#/entities/HistoryItem" },
+      "description": "User watch progress entries"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CategoryItem" },
+      "description": "Streaming content categories"
+    },
+    "/content/{contentId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Published streaming catalog items"
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PlanItem" },
+      "description": "Subscription plans"
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/AdItem" },
+      "description": "Banner advertisements"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Broadcast notifications"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global platform configuration and branding"
+    },
+    "/social_links/{linkId}": {
+      "schema": { "$ref": "#/entities/SocialLink" },
+      "description": "Admin-managed social media links and custom icons"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authorized Admin role records"
+    }
+  }
+}

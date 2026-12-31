@@ -1,0 +1,382 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Global Safety Net (Default Deny)
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Core Security & Validation Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'blizzkonami@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptStr(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'status', 'planName', 'subTotalDays', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'status', 'planName', 'subscriptionEndsAt', 'subTotalDays', 'expiredPlanName', 'lastExpiredAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['user', 'full_access', 'admin']
+        && data.status in ['active', 'suspended']
+        && data.planName is string && data.planName.size() <= 60
+        && isOptStr(data, 'subscriptionEndsAt', 64)
+        && (data.subTotalDays is int || data.subTotalDays is float) && data.subTotalDays >= 0 && data.subTotalDays <= 3650
+        && isOptStr(data, 'expiredPlanName', 60)
+        && isOptStr(data, 'lastExpiredAt', 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWatchlistItem(data, userId, itemId) {
+      return data.keys().hasAll(['itemId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['itemId', 'userId', 'createdAt'])
+        && isValidId(data.itemId) && data.itemId == itemId
+        && isValidId(data.userId) && data.userId == userId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHistoryItem(data, userId, itemId) {
+      return data.keys().hasAll(['itemId', 'userId', 'progress', 'updatedAt'])
+        && data.keys().hasOnly(['itemId', 'userId', 'progress', 'updatedAt'])
+        && isValidId(data.itemId) && data.itemId == itemId
+        && isValidId(data.userId) && data.userId == userId
+        && (data.progress is int || data.progress is float) && data.progress >= 0 && data.progress <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryItem(data, categoryId) {
+      return data.keys().hasAll(['id', 'name', 'visible', 'isAdult', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'visible', 'isAdult', 'updatedAt'])
+        && isValidId(data.id) && data.id == categoryId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.visible is bool
+        && data.isAdult is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentItem(data, contentId) {
+      return data.keys().hasAll(['id', 'title', 'type', 'category', 'thumbnail', 'videoUrl', 'price', 'adult', 'featured', 'views', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'type', 'category', 'year', 'duration', 'rating', 'description', 'thumbnail', 'videoUrl', 'subtitleUrl', 'price', 'previewSeconds', 'adult', 'featured', 'views', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == contentId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.type in ['movie', 'series', 'biography', 'audio', 'clip', 'video']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isOptStr(data, 'year', 12)
+        && isOptStr(data, 'duration', 24)
+        && isOptStr(data, 'rating', 12)
+        && isOptStr(data, 'description', 2000)
+        && data.thumbnail is string && data.thumbnail.size() <= 1024
+        && data.videoUrl is string && data.videoUrl.size() <= 1024
+        && isOptStr(data, 'subtitleUrl', 1024)
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000
+        && (!('previewSeconds' in data) || ((data.previewSeconds is int || data.previewSeconds is float) && data.previewSeconds >= 0 && data.previewSeconds <= 3600))
+        && data.adult is bool
+        && data.featured is bool
+        && (data.views is int || data.views is float) && data.views >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlanItem(data, planId) {
+      return data.keys().hasAll(['id', 'name', 'days', 'price', 'features', 'popular', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'days', 'price', 'features', 'popular', 'active', 'updatedAt'])
+        && isValidId(data.id) && data.id == planId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+        && (data.days is int || data.days is float) && data.days >= 1 && data.days <= 3650
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000
+        && data.features is list && data.features.size() <= 12
+        && (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 120))
+        && data.popular is bool
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdItem(data, adId) {
+      return data.keys().hasAll(['id', 'title', 'imageUrl', 'linkUrl', 'placement', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'sponsor', 'imageUrl', 'linkUrl', 'placement', 'active', 'updatedAt'])
+        && isValidId(data.id) && data.id == adId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && isOptStr(data, 'sponsor', 80)
+        && data.imageUrl is string && data.imageUrl.size() <= 1024
+        && data.linkUrl is string && data.linkUrl.size() <= 1024
+        && data.placement in ['home_banner', 'pre_roll', 'between_rows', 'adult_18', 'player_banner', 'popup']
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationItem(data, notifId) {
+      return data.keys().hasAll(['id', 'title', 'message', 'audience', 'type', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'message', 'audience', 'type', 'createdBy', 'createdAt'])
+        && isValidId(data.id) && data.id == notifId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 400
+        && data.audience in ['all', 'subscribers', 'expired', 'adult', 'vip', 'free']
+        && data.type in ['release', 'promo', 'info', 'alert', 'system']
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll(['appName', 'tagline', 'maintenance', 'allowRegistration', 'requireAuthForCatalog', 'defaultPlanDays', 'adminDp', 'appIcon', 'updatedAt'])
+        && data.keys().hasOnly(['appName', 'tagline', 'maintenance', 'allowRegistration', 'castingEnabled', 'adsEnabled', 'requireAuthForCatalog', 'defaultPlanDays', 'defaultPreviewSeconds', 'adminDp', 'appIcon', 'lipaNumber', 'paymentInfo', 'harakaPayEnabled', 'harakaPayMerchantName', 'whatsapp', 'instagram', 'tiktok', 'announcement', 'supportEmail', 'supportPhone', 'supportHours', 'supportAddress', 'supportNote', 'privacyText', 'termsText', 'termsOfUseText', 'updatedAt'])
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 60
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.maintenance is bool
+        && data.allowRegistration is bool
+        && (!('castingEnabled' in data) || data.castingEnabled is bool)
+        && (!('adsEnabled' in data) || data.adsEnabled is bool)
+        && (!('harakaPayEnabled' in data) || data.harakaPayEnabled is bool)
+        && data.requireAuthForCatalog is bool
+        && (data.defaultPlanDays is int || data.defaultPlanDays is float) && data.defaultPlanDays >= 1 && data.defaultPlanDays <= 3650
+        && (!('defaultPreviewSeconds' in data) || ((data.defaultPreviewSeconds is int || data.defaultPreviewSeconds is float) && data.defaultPreviewSeconds >= 1 && data.defaultPreviewSeconds <= 3600))
+        && data.adminDp is string && data.adminDp.size() <= 1024
+        && data.appIcon is string && data.appIcon.size() <= 1024
+        && isOptStr(data, 'lipaNumber', 60)
+        && isOptStr(data, 'paymentInfo', 200)
+        && isOptStr(data, 'harakaPayMerchantName', 80)
+        && isOptStr(data, 'whatsapp', 300)
+        && isOptStr(data, 'instagram', 300)
+        && isOptStr(data, 'tiktok', 300)
+        && isOptStr(data, 'announcement', 400)
+        && isOptStr(data, 'supportEmail', 160)
+        && isOptStr(data, 'supportPhone', 60)
+        && isOptStr(data, 'supportHours', 120)
+        && isOptStr(data, 'supportAddress', 200)
+        && isOptStr(data, 'supportNote', 600)
+        && isOptStr(data, 'privacyText', 8000)
+        && isOptStr(data, 'termsText', 8000)
+        && isOptStr(data, 'termsOfUseText', 8000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSocialLink(data, linkId) {
+      return data.keys().hasAll(['id', 'name', 'url', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'url', 'iconUrl', 'handle', 'sortOrder', 'active', 'updatedAt'])
+        && isValidId(data.id) && data.id == linkId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 1024
+        && isOptStr(data, 'iconUrl', 1024)
+        && isOptStr(data, 'handle', 100)
+        && (!('sortOrder' in data) || ((data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 1000))
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'createdAt'])
+        && isValidId(data.uid) && data.uid == adminId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Startup Connection Check Document
+    // -------------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin Registry Collection
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming(), adminId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdminRole(incoming(), adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name']);
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Users Collection (Strict PII Isolation + Subscription / Role Guard)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().email == request.auth.token.email
+            && incoming().role == 'user'
+            && incoming().status == 'active'
+            && incoming().planName == ''
+            && incoming().subTotalDays == 30
+            && (!('subscriptionEndsAt' in incoming()) || incoming().subscriptionEndsAt == null)
+          )
+        );
+
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'status', 'planName', 'subscriptionEndsAt', 'subTotalDays', 'expiredPlanName', 'lastExpiredAt', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // User Watchlist Subcollection (Master Gate checks parent /users/{userId})
+      match /watchlist/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isVerifiedUser() && (isOwner(userId) || isAdmin())
+          && isValidWatchlistItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      // User Watch History Subcollection (Master Gate checks parent /users/{userId})
+      match /history/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isVerifiedUser() && (isOwner(userId) || isAdmin())
+          && isValidHistoryItem(incoming(), userId, itemId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(itemId)
+          && isVerifiedUser() && (isOwner(userId) || isAdmin())
+          && isValidHistoryItem(incoming(), userId, itemId)
+          && incoming().itemId == existing().itemId
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['progress', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Streaming Catalog, Categories, Plans, Ads, Notifications, Settings
+    // (No PII; Admin-Only Writes)
+    // -------------------------------------------------------------------------
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isValidId(categoryId) && isAdmin()
+        && isValidCategoryItem(incoming(), categoryId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /content/{contentId} {
+      allow get: if isValidId(contentId);
+      allow list: if true;
+      allow create: if isValidId(contentId) && isAdmin()
+        && isValidContentItem(incoming(), contentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(contentId) && isAdmin()
+        && isValidContentItem(incoming(), contentId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'category', 'year', 'duration', 'rating', 'description', 'thumbnail', 'videoUrl', 'subtitleUrl', 'price', 'previewSeconds', 'adult', 'featured', 'views', 'updatedAt']);
+      allow delete: if isValidId(contentId) && isAdmin();
+    }
+
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if true;
+      allow create, update: if isValidId(planId) && isAdmin()
+        && isValidPlanItem(incoming(), planId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId);
+      allow list: if true;
+      allow create, update: if isValidId(adId) && isAdmin()
+        && isValidAdItem(incoming(), adId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId);
+      allow list: if true;
+      allow create: if isValidId(notifId) && isAdmin()
+        && isValidNotificationItem(incoming(), notifId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin()
+        && isValidPlatformSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /social_links/{linkId} {
+      allow get: if isValidId(linkId);
+      allow list: if true;
+      allow create, update: if isValidId(linkId) && isAdmin()
+        && isValidSocialLink(incoming(), linkId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(linkId) && isAdmin();
+    }
+  }
+}
