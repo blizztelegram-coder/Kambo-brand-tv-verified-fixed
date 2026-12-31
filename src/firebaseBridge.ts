@@ -24,6 +24,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { buildPencilBubblePaths } from './pencilBubble.ts';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -761,10 +762,12 @@ const bridge = {
 declare global {
   interface Window {
     KamboFirebase?: typeof bridge;
+    KamboPencilBubble?: { buildPencilBubblePaths: typeof buildPencilBubblePaths };
   }
 }
 
 if (typeof window !== 'undefined') {
   window.KamboFirebase = bridge;
+  window.KamboPencilBubble = { buildPencilBubblePaths };
   window.dispatchEvent(new CustomEvent('kambo-firebase-ready'));
 }
