@@ -1072,7 +1072,7 @@ app.post('/api/payments/harapay/webhook', (req, res) => {
 });
 
 // AI Guide Bot endpoint using Gemini SDK
-app.post('/api/ai/chat', requireAuth, async (req, res) => {
+app.post('/api/ai/chat', async (req, res) => {
   try {
     const { prompt } = req.body;
     if (!prompt) return res.status(400).json({ error: 'Prompt is required' });
