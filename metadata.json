@@ -1,6 +1,6 @@
 {
-  "name": "Remix KAMBO BRAND TV",
-  "description": "KAMBO BRAND TV streaming platform featuring movies, series, Bongo movies, music videos, live TV, watchlist persistence, and AI guide assistant.",
+  "name": "Kambo Brand Tv",
+  "description": "Kambo Brand Tv streaming platform featuring movies, series, Bongo movies, music videos, live TV, watchlist persistence, and AI guide assistant.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

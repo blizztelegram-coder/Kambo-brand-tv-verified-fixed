@@ -5,7 +5,7 @@
 2. **Identity & Privilege Integrity**:
    - No user may self-assign `role: "admin"` or `role: "full_access"`, nor set `subscriptionEndsAt` or `planName` on profile creation or self-update.
    - `uid` and `createdAt` on user profiles and subcollections are immutable after creation.
-   - Admin checks require `request.auth != null && request.auth.token.email_verified == true` and either the bootstrapped runtime owner email (`blizzkonami@gmail.com`) or a matching doc in `/admins/{request.auth.uid}`.
+   - Admin checks require `request.auth != null && request.auth.token.email_verified == true` and either the bootstrapped runtime owner email (`kambobrandtv@gmail.com`) or a matching doc in `/admins/{request.auth.uid}`.
 3. **PII Isolation**:
    - `/users/{userId}` contains PII (`email`, `name`, `subscriptionEndsAt`). Only the document owner (`request.auth.uid == userId`) or an Admin may `get` a user doc.
    - `list` on `/users` is allowed only for Admins (`isAdmin()`) or explicitly constrained to `resource.data.uid == request.auth.uid`.
@@ -24,7 +24,7 @@
 4. **Update-Gap Privilege Escalation**: Updating `/users/{uid}` `role` or `subscriptionEndsAt` as document owner -> `PERMISSION_DENIED`.
 5. **PII Blanket Read / Scrape**: Listing `/users` as a regular authenticated user -> `PERMISSION_DENIED`.
 6. **Cross-User PII Read**: Reading `/users/otherUid` as a regular user -> `PERMISSION_DENIED`.
-7. **Unverified Email Admin Spoof**: Calling Admin write when `email == 'blizzkonami@gmail.com'` and `email_verified == false` -> `PERMISSION_DENIED`.
+7. **Unverified Email Admin Spoof**: Calling Admin write when `email == 'kambobrandtv@gmail.com'` and `email_verified == false` -> `PERMISSION_DENIED`.
 8. **Backdated Timestamp Spoofing**: Creating a content or user doc with client-supplied fake `createdAt` instead of `request.time` -> `PERMISSION_DENIED`.
 9. **ID Poisoning / Resource Exhaustion**: Creating `/content/{id}` with a 500-char ID or invalid characters (`../hack`) -> `PERMISSION_DENIED`.
 10. **Non-Admin Catalog Tampering**: Creating or deleting `/content/{id}`, `/plans/{id}`, `/ads/{id}`, or `/settings/platform` as a regular viewer -> `PERMISSION_DENIED`.

@@ -2120,7 +2120,27 @@ function Guide({p,page,arg,user}){
     act("hop");
     const pool=p.family?items:[...items,...ADULT];
     const m=pool.find(i=>t.toLowerCase().includes(i.t.toLowerCase())),h=HELP.find(r=>r[0].test(t));
-    setSay(m?{text:x("Nimeipata: ","Found it: ")+m.t,to:"m/"+m.id}:h?{text:x(h[1],h[2]),to:h[3]}:{text:x("Samahani, sijaelewa. Andika jina la movie, 'naangalia nini', 'muziki', 'maktaba' au 'lugha'.","Sorry, I didn't get that. Type a movie title, 'what am i watching', 'music', 'library' or 'language'.")})};
+    if(m){setSay({text:x("Nimeipata: ","Found it: ")+m.t,to:"m/"+m.id});return}
+    if(h){setSay({text:x(h[1],h[2]),to:h[3]});return}
+    setSay({text:x("Ninatafakari...","Thinking...")});
+    (async()=>{
+      try{
+        let tk="";
+        const fb=window.KamboFirebase;
+        if(fb&&typeof fb.getIdToken==="function"){try{tk=(await fb.getIdToken())||""}catch(e){}}
+        const res=await fetch('/api/ai/chat',{
+          method:'POST',
+          headers:{'Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},
+          body:JSON.stringify({prompt:t})
+        });
+        if(res.ok){
+          const data=await res.json();
+          if(data.reply){setSay({text:data.reply});return}
+        }
+      }catch(e){}
+      setSay({text:x("Samahani, sijaelewa. Andika jina la movie, 'naangalia nini', 'muziki', 'maktaba' au 'lugha'.","Sorry, I didn't get that. Type a movie title, 'what am i watching', 'music', 'library' or 'language'.")});
+    })();
+  };
   const tap=()=>{const now=Date.now();woke.current=now;
     if(afraid){act("jump-scare",600);note(x("Usinishike! Ninaogopa sana!! 😱","Don't tap me! I'm terrified!! 😱"),2600);return}
     if(asleep||back){const shock=asleep||Math.random()<.5;setAsleep(false);act(shock?"shock":"hop",900);

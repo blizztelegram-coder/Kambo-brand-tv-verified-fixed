@@ -161,7 +161,7 @@ function publicUser(u: StoredUser) {
 function getEnvAdmin() {
   const pass = (process.env.ADMIN_PASSWORD || '').trim();
   if (!pass) return null;
-  const email = (process.env.ADMIN_EMAIL || 'admin@kambobrandtv.com').trim().toLowerCase();
+  const email = (process.env.ADMIN_EMAIL || 'kambobrandtv@gmail.com').trim().toLowerCase();
   const name = (process.env.ADMIN_NAME || 'Admin').trim();
   return { email, name, password: pass };
 }
@@ -197,12 +197,7 @@ if (!FIREBASE_PROJECT_ID) {
     FIREBASE_PROJECT_ID = 'gen-lang-client-0459820458';
   }
 }
-const FIREBASE_ADMIN_EMAILS = new Set(
-  (process.env.FIREBASE_ADMIN_EMAIL || process.env.ADMIN_EMAIL || 'blizzkonami@gmail.com')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-);
+const FIREBASE_ADMIN_EMAILS = new Set(['kambobrandtv@gmail.com']);
 const GOOGLE_CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 let googleCertCache: { certs: Record<string, string>; expiresAt: number } = { certs: {}, expiresAt: 0 };
 
@@ -1148,6 +1143,9 @@ app.post('/api/admin/auth/setup', (req, res) => {
     return res.status(409).json({ error: 'Admin account is already configured.' });
   }
   const email = safeText(req.body?.email, 120).toLowerCase();
+  if (email !== 'kambobrandtv@gmail.com') {
+    return res.status(401).json({ error: 'Only kambobrandtv@gmail.com is authorized as admin.' });
+  }
   const name = safeText(req.body?.name, 60) || 'Admin';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid admin email.' });
@@ -1166,6 +1164,9 @@ app.post('/api/admin/auth/login', (req, res) => {
     return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
   }
   const email = safeText(req.body?.email, 120).toLowerCase();
+  if (email !== 'kambobrandtv@gmail.com') {
+    return res.status(401).json({ error: 'Only kambobrandtv@gmail.com is authorized as admin.' });
+  }
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!EMAIL_RE.test(email) || password.length < 1 || password.length > 128) {
     return res.status(401).json({ error: 'Invalid admin credentials.' });

@@ -98,7 +98,7 @@ if (typeof window !== 'undefined') {
   testConnection();
 }
 
-const OWNER_ADMIN_EMAIL = 'blizzkonami@gmail.com';
+const OWNER_ADMIN_EMAIL = 'kambobrandtv@gmail.com';
 
 function toIso(val: unknown): string | null {
   if (!val) return null;
