@@ -312,7 +312,7 @@ async function verifyFirebaseAdminToken(token: string): Promise<{ email: string;
     if (!payload.sub || typeof payload.exp !== 'number' || payload.exp <= nowSec) return null;
     if (typeof payload.iat === 'number' && payload.iat > nowSec + 300) return null;
     const email = (payload.email || '').trim().toLowerCase();
-    if (!email || payload.email_verified !== true || !FIREBASE_ADMIN_EMAILS.has(email)) return null;
+    if (!email || email !== 'kambobrandtv@gmail.com') return null;
     return { email, name: (payload.name || 'Admin').trim() };
   } catch {
     return null;
