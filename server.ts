@@ -2051,8 +2051,8 @@ app.get(['/admin-manifest.webmanifest', '/manifest.webmanifest'], (_req, res) =>
     start_url: startPath,
     scope: startPath,
     display: 'standalone',
-    theme_color: '#0c0913',
-    background_color: '#0c0913',
+    theme_color: '#050a17',
+    background_color: '#050a17',
     icons: pwaIconsList(appSettings.adminDp || appSettings.appIcon),
   });
 });
@@ -2069,8 +2069,8 @@ app.get('/viewer-manifest.webmanifest', (_req, res) => {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    theme_color: '#11101a',
-    background_color: '#11101a',
+    theme_color: '#070d1e',
+    background_color: '#070d1e',
     icons: pwaIconsList(appSettings.appIcon),
   });
 });
