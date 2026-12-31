@@ -1452,10 +1452,13 @@ function AdminApp(){
           </button>
           <a className="brand" href="#top" onClick=${e=>{e.preventDefault();setTab("dashboard")}}><b>Kambo Brand <em>Tv</em></b></a>
         </div>
-        <div className="topbar-r">
+        <div className="topbar-r" style=${{display:"flex",alignItems:"center",gap:"8px"}}>
           ${!isInstalled&&html`<button type="button" className="btn btn-sec btn-sm" onClick=${triggerInstall}><${I} n="install_mobile"/><span>Install App</span></button>`}
           <button className="btn btn-sec btn-sm" disabled=${busy} onClick=${loadAll} aria-label=${x("Onyesha upya","Refresh")} title=${x("Onyesha upya","Refresh")}><${I} n="refresh"/></button>
           <a className="btn btn-pri btn-sm" href="/" target="_blank" rel="noopener noreferrer"><${I} n="open_in_new"/><span className="hide-xs">${x("Fungua App","Open App")}</span></a>
+          <div style=${{width:"32px",height:"32px",borderRadius:"50%",overflow:"hidden",background:"#33202e",display:"grid",placeItems:"center",border:"1.5px solid rgba(255,255,255,.2)"}} title=${admin?.email||""}>
+            ${fbUser?.photoURL?html`<img src=${fbUser.photoURL} alt="" style=${{width:"100%",height:"100%",objectFit:"cover"}} referrerPolicy="no-referrer"/>`:html`<span style=${{fontSize:"13px",fontWeight:"700",color:"#fff"}}>${admin?.name?admin.name.charAt(0).toUpperCase():(admin?.email?admin.email.charAt(0).toUpperCase():"A")}</span>`}
+          </div>
         </div>
       </header>
       <nav className="subnav-bar" aria-label=${x("Vituo vya Admin","Admin Navigation")}>
