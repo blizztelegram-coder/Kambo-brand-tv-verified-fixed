@@ -299,3 +299,44 @@ export function hasDangerousKeys(input: unknown, depth: number = 0): boolean {
   }
   return false;
 }
+
+export function isSafePublicIpAddress(rawIp: string): boolean {
+  const ip = String(rawIp || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!ip) return false;
+  if (ip.startsWith('::ffff:')) {
+    const mapped = ip.slice('::ffff:'.length);
+    return !isPrivateOrLocalHost(mapped);
+  }
+  return !isPrivateOrLocalHost(ip);
+}
+
+const ALLOWED_DOWNLOAD_EXACT_MIMES = new Set([
+  'application/octet-stream',
+  'binary/octet-stream',
+  'application/mp4',
+  'application/x-matroska',
+]);
+
+export function isAllowedDownloadContentType(rawContentType: string): boolean {
+  const base = String(rawContentType || '').split(';')[0].trim().toLowerCase();
+  if (!base) return false;
+  if (base.startsWith('video/') || base.startsWith('audio/')) return true;
+  return ALLOWED_DOWNLOAD_EXACT_MIMES.has(base);
+}
+
+export function sanitizeContentDispositionFilename(raw: string): string {
+  const cleaned = String(raw || 'video.mp4')
+    .replace(/[\r\n"\\\/]+/g, ' ')
+    .trim()
+    .replace(/\.{2,}/g, '-')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100);
+  if (!cleaned) return 'video.mp4';
+  if (!/\.(mp4|webm|mov|m4v|mkv)$/i.test(cleaned)) {
+    return `${cleaned}.mp4`;
+  }
+  return cleaned;
+}
+

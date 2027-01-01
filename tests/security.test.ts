@@ -5,9 +5,12 @@ import {
   buildSecurityHeaders,
   createRateLimiter,
   hasDangerousKeys,
+  isAllowedDownloadContentType,
   isAllowedRequestOrigin,
   isSafeId,
+  isSafePublicIpAddress,
   isValidPublicHttpUrl,
+  sanitizeContentDispositionFilename,
   sanitizeUploadExt,
   verifyFirebaseTokenClaims,
 } from '../src/security.ts';
@@ -121,4 +124,22 @@ test('isSafeId and hasDangerousKeys reject traversal and prototype pollution pay
   assert.equal(isSafeId('id/with/slash'), false);
   assert.equal(hasDangerousKeys(JSON.parse('{"__proto__":{"admin":true}}')), true);
   assert.equal(hasDangerousKeys({ safe: { nested: 'ok' } }), false);
+});
+
+test('download safety helpers validate public IPs, media MIME types, and safe attachment filenames', () => {
+  assert.equal(isSafePublicIpAddress('104.18.21.10'), true);
+  assert.equal(isSafePublicIpAddress('127.0.0.1'), false);
+  assert.equal(isSafePublicIpAddress('::ffff:127.0.0.1'), false);
+  assert.equal(isSafePublicIpAddress('::ffff:169.254.169.254'), false);
+  assert.equal(isSafePublicIpAddress('10.20.30.40'), false);
+
+  assert.equal(isAllowedDownloadContentType('video/mp4; codecs="avc1"'), true);
+  assert.equal(isAllowedDownloadContentType('application/octet-stream'), true);
+  assert.equal(isAllowedDownloadContentType('text/html; charset=utf-8'), false);
+  assert.equal(isAllowedDownloadContentType('application/json'), false);
+  assert.equal(isAllowedDownloadContentType('image/svg+xml'), false);
+
+  assert.equal(sanitizeContentDispositionFilename('Avengers Dooms Day'), 'Avengers-Dooms-Day.mp4');
+  assert.equal(sanitizeContentDispositionFilename('bad\r\n"name/../../clip.webm'), 'bad-name-clip.webm');
+  assert.equal(sanitizeContentDispositionFilename(''), 'video.mp4');
 });

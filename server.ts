@@ -5,6 +5,8 @@ import fs from 'fs';
 import crypto from 'crypto';
 import http from 'http';
 import https from 'https';
+import dns from 'node:dns/promises';
+import { Readable } from 'node:stream';
 import { GoogleGenAI } from '@google/genai';
 import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import dotenv from 'dotenv';
@@ -31,9 +33,12 @@ import {
   buildSecurityHeaders,
   createRateLimiter,
   hasDangerousKeys,
+  isAllowedDownloadContentType,
   isAllowedRequestOrigin,
   isSafeId,
+  isSafePublicIpAddress,
   isValidPublicHttpUrl,
+  sanitizeContentDispositionFilename,
   sanitizeUploadExt,
   verifyFirebaseTokenClaims,
 } from './src/security.ts';
@@ -65,6 +70,7 @@ const authRegisterLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 1
 const adminAuthLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 12 });
 const paymentLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 const aiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30 });
+const downloadLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
 
 // Global hardened security headers on every response
 app.use((req, res, next) => {
@@ -251,6 +257,10 @@ function sweepExpiredState(): void {
   adminAuthLimiter.sweep(now);
   paymentLimiter.sweep(now);
   aiLimiter.sweep(now);
+  downloadLimiter.sweep(now);
+  for (const [tk, entry] of downloadTickets.entries()) {
+    if (entry.expiresAt <= now) downloadTickets.delete(tk);
+  }
 }
 
 setInterval(() => {
@@ -1839,6 +1849,379 @@ app.delete('/api/admin/plans/:id', requireAdmin, (req, res) => {
   if (idx < 0) return res.status(404).json({ error: 'Plan not found.' });
   pricePlans.splice(idx, 1);
   return res.json({ ok: true });
+});
+
+// ==================== NATIVE CHROME ATTACHMENT DOWNLOADS ====================
+interface DownloadTicket {
+  kind: 'local' | 'remote';
+  localPath?: string;
+  targetUrl?: string;
+  fileName: string;
+  contentType: string;
+  totalBytes: number;
+  ip: string;
+  expiresAt: number;
+}
+
+const downloadTickets = new Map<string, DownloadTicket>();
+const DOWNLOAD_TICKET_TTL_MS = 2 * 60 * 1000;
+const DOWNLOAD_MAX_REDIRECTS = 3;
+
+async function resolveAndValidatePublicMediaUrl(rawUrl: string): Promise<string | null> {
+  if (!isValidPublicHttpUrl(rawUrl, IS_PROD)) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  try {
+    const records = await dns.lookup(host, { all: true });
+    if (!records || records.length === 0) return null;
+    for (const rec of records) {
+      if (!isSafePublicIpAddress(rec.address)) return null;
+    }
+  } catch {
+    return null;
+  }
+  return parsed.href;
+}
+
+async function fetchPublicMediaWithRedirects(
+  startUrl: string,
+  method: 'HEAD' | 'GET',
+  extraHeaders: Record<string, string>,
+  signal: AbortSignal,
+): Promise<{ response: Response; finalUrl: string } | null> {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= DOWNLOAD_MAX_REDIRECTS; hop++) {
+    const valid = await resolveAndValidatePublicMediaUrl(currentUrl);
+    if (!valid) return null;
+    const resp = await fetch(valid, {
+      method,
+      redirect: 'manual',
+      headers: {
+        'User-Agent': 'KamboBrandTV-Downloader/1.0',
+        Accept: 'video/*,audio/*,application/octet-stream,*/*;q=0.5',
+        ...extraHeaders,
+      },
+      signal,
+    });
+    if (resp.status >= 300 && resp.status < 400) {
+      const loc = resp.headers.get('location');
+      try {
+        await resp.body?.cancel();
+      } catch {}
+      if (!loc || hop === DOWNLOAD_MAX_REDIRECTS) return null;
+      try {
+        currentUrl = new URL(loc, valid).href;
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    return { response: resp, finalUrl: valid };
+  }
+  return null;
+}
+
+function buildDownloadExtFromUrl(title: string, srcUrl: string): string {
+  let ext = '.mp4';
+  try {
+    const cleanPath = String(srcUrl || '').split('?')[0].split('#')[0];
+    const m = cleanPath.match(/\.(mp4|webm|mov|m4v|mkv)$/i);
+    if (m) ext = m[0].toLowerCase();
+  } catch {}
+  const base = String(title || 'video').trim() || 'video';
+  return sanitizeContentDispositionFilename(base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`);
+}
+
+function parseContentTotalBytes(headers: Headers): number {
+  const cr = headers.get('content-range');
+  if (cr) {
+    const m = cr.match(/\/(\d+)$/);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  const cl = Number(headers.get('content-length'));
+  return Number.isFinite(cl) && cl > 0 ? cl : 0;
+}
+
+app.post('/api/download/prepare', async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!downloadLimiter.allow(ip)) {
+    return res.status(429).json({ error: 'Too many download requests. Please wait a moment.' });
+  }
+
+  const movieId = safeText(req.body?.movieId, 128);
+  const rawTitle = safeText(req.body?.title, 120);
+  const rawClientUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+
+  const viewer = await resolveViewerIdentity(req);
+  const isAdminViewer = Boolean(
+    (viewer?.expressUser && (viewer.expressUser.role === 'admin' || viewer.expressUser.role === 'full_access')) ||
+    (req.headers.authorization &&
+      typeof req.headers.authorization === 'string' &&
+      req.headers.authorization.startsWith('Bearer ') &&
+      req.headers.authorization.slice(7).trim().split('.').length === 3 &&
+      Boolean(await verifyFirebaseAdminToken(req.headers.authorization.slice(7).trim()))),
+  );
+
+  // Resolve movie metadata server-side first to enforce pricing and prevent URL tampering
+  let serverVideoUrl = '';
+  let serverTitle = rawTitle || 'video';
+  let serverIsPaid = false;
+  let movieFoundOnServer = false;
+
+  if (movieId && isSafeId(movieId)) {
+    const memMovie = catalog.find((c) => String(c.id) === movieId);
+    if (memMovie) {
+      movieFoundOnServer = true;
+      serverVideoUrl = safeMediaUrl(memMovie.videoUrl);
+      serverTitle = memMovie.title || serverTitle;
+      serverIsPaid = Number(memMovie.price) > 0 || (memMovie.price === undefined && Boolean(memMovie.premium));
+    } else {
+      const fbMovie = await fetchPublicFirestoreDoc('content', movieId);
+      if (fbMovie) {
+        movieFoundOnServer = true;
+        serverVideoUrl = safeMediaUrl(fbMovie.videoUrl);
+        serverTitle = safeText(fbMovie.title, 120) || serverTitle;
+        serverIsPaid = Number(fbMovie.price) > 0 || (fbMovie.price === undefined && Boolean(fbMovie.premium));
+      }
+    }
+  }
+
+  if (serverIsPaid) {
+    if (!viewer) {
+      return res.status(401).json({ error: 'Ingia kwenye akaunti yako kwanza ili kupakua video hii.' });
+    }
+    const viewerKey = viewer.email || viewer.userId;
+    const boughtSet = unlockedMoviesByUser.get(viewerKey);
+    const hasBought = Boolean(boughtSet && movieId && boughtSet.has(String(movieId)));
+    const hasActiveSub = Boolean(
+      viewer.expressUser &&
+      !enforceSubscriptionExpiry(viewer.expressUser) &&
+      viewer.expressUser.subscriptionEndsAt &&
+      new Date(viewer.expressUser.subscriptionEndsAt).getTime() > Date.now(),
+    );
+    if (!isAdminViewer && !hasBought && !hasActiveSub) {
+      return res.status(403).json({ error: 'Lipia video hii kwanza ili uweze kuipakua.' });
+    }
+  }
+
+  const candidateUrl = movieFoundOnServer && serverVideoUrl ? serverVideoUrl : safeMediaUrl(rawClientUrl);
+  if (!candidateUrl) {
+    return res.status(404).json({ error: 'Video file URL is missing or unavailable.' });
+  }
+
+  const fileName = buildDownloadExtFromUrl(serverTitle, candidateUrl);
+
+  // Case 1: Local uploaded file strictly confined to UPLOAD_DIR
+  if (candidateUrl.startsWith('/uploads/')) {
+    const filePart = path.basename(candidateUrl.slice('/uploads/'.length));
+    if (!isSafeId(filePart)) {
+      return res.status(400).json({ error: 'Invalid upload file reference.' });
+    }
+    const resolved = path.resolve(UPLOAD_DIR, filePart);
+    if (!resolved.startsWith(UPLOAD_DIR + path.sep) || !fs.existsSync(resolved)) {
+      return res.status(404).json({ error: 'Video file not found on server.' });
+    }
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile()) {
+      return res.status(404).json({ error: 'Video file not found on server.' });
+    }
+    const ext = path.extname(filePart).toLowerCase();
+    const contentType = extToMime(ext);
+    const ticket = crypto.randomBytes(32).toString('hex');
+    downloadTickets.set(ticket, {
+      kind: 'local',
+      localPath: resolved,
+      fileName,
+      contentType,
+      totalBytes: stat.size,
+      ip,
+      expiresAt: Date.now() + DOWNLOAD_TICKET_TTL_MS,
+    });
+    return res.json({
+      ok: true,
+      ticket,
+      downloadUrl: `/api/download/${ticket}`,
+      fileName,
+      totalBytes: stat.size,
+    });
+  }
+
+  // Case 2: Public remote HTTPS/HTTP media URL (verified against SSRF + DNS rebinding)
+  try {
+    let probe = await fetchPublicMediaWithRedirects(candidateUrl, 'HEAD', {}, AbortSignal.timeout(8000));
+    if (!probe || [403, 405, 501].includes(probe.response.status)) {
+      probe = await fetchPublicMediaWithRedirects(
+        candidateUrl,
+        'GET',
+        { Range: 'bytes=0-0' },
+        AbortSignal.timeout(8000),
+      );
+      if (probe) {
+        try {
+          await probe.response.body?.cancel();
+        } catch {}
+      }
+    }
+    if (!probe) {
+      return res.status(400).json({ error: 'Video link could not be verified for safe download.' });
+    }
+    if (!probe.response.ok && probe.response.status !== 206) {
+      return res.status(502).json({ error: `Video source returned HTTP ${probe.response.status}.` });
+    }
+    const upstreamType = probe.response.headers.get('content-type') || '';
+    const resolvedType = upstreamType.split(';')[0].trim().toLowerCase() || 'video/mp4';
+    if (!isAllowedDownloadContentType(resolvedType)) {
+      return res.status(415).json({ error: 'Selected link is not a downloadable media file.' });
+    }
+    const totalBytes = parseContentTotalBytes(probe.response.headers);
+    const ticket = crypto.randomBytes(32).toString('hex');
+    downloadTickets.set(ticket, {
+      kind: 'remote',
+      targetUrl: probe.finalUrl,
+      fileName,
+      contentType: resolvedType.startsWith('video/') || resolvedType.startsWith('audio/') ? resolvedType : 'video/mp4',
+      totalBytes,
+      ip,
+      expiresAt: Date.now() + DOWNLOAD_TICKET_TTL_MS,
+    });
+    return res.json({
+      ok: true,
+      ticket,
+      downloadUrl: `/api/download/${ticket}`,
+      fileName,
+      totalBytes,
+    });
+  } catch {
+    return res.status(502).json({ error: 'Could not reach the video server to prepare download.' });
+  }
+});
+
+app.get('/api/download/:ticket', async (req, res) => {
+  const ticket = String(req.params.ticket || '').trim();
+  if (!/^[a-f0-9]{64}$/i.test(ticket)) {
+    return res.status(400).json({ error: 'Invalid download ticket.' });
+  }
+  const entry = downloadTickets.get(ticket);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    downloadTickets.delete(ticket);
+    return res.status(404).json({ error: 'Download link expired. Please tap Download again.' });
+  }
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (entry.ip !== ip) {
+    return res.status(403).json({ error: 'Download ticket does not belong to this device.' });
+  }
+
+  const safeAttachment = sanitizeContentDispositionFilename(entry.fileName);
+  res.setHeader('Content-Disposition', `attachment; filename="${safeAttachment}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.setHeader('Content-Type', entry.contentType || 'video/mp4');
+
+  if (entry.kind === 'local' && entry.localPath) {
+    if (!entry.localPath.startsWith(UPLOAD_DIR + path.sep) || !fs.existsSync(entry.localPath)) {
+      return res.status(404).json({ error: 'File no longer available.' });
+    }
+    const stat = fs.statSync(entry.localPath);
+    const range = typeof req.headers.range === 'string' ? req.headers.range : '';
+    if (range) {
+      const m = range.match(/^bytes=(\d*)-(\d*)$/);
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), stat.size - 1) : stat.size - 1;
+        if (start >= 0 && end >= start && start < stat.size) {
+          res.status(206);
+          res.setHeader('Accept-Ranges', 'bytes');
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          if (req.method === 'HEAD') return res.end();
+          const rs = fs.createReadStream(entry.localPath, { start, end });
+          res.on('close', () => {
+            if (!res.writableEnded) rs.destroy();
+          });
+          rs.pipe(res);
+          return;
+        }
+      }
+    }
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(stat.size));
+    if (req.method === 'HEAD') return res.end();
+    const rs = fs.createReadStream(entry.localPath);
+    res.on('close', () => {
+      if (!res.writableEnded) rs.destroy();
+    });
+    rs.pipe(res);
+    return;
+  }
+
+  if (entry.kind === 'remote' && entry.targetUrl) {
+    if (req.method === 'HEAD') {
+      if (entry.totalBytes > 0) res.setHeader('Content-Length', String(entry.totalBytes));
+      res.setHeader('Accept-Ranges', 'bytes');
+      return res.end();
+    }
+    const abortCtrl = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        try {
+          abortCtrl.abort();
+        } catch {}
+      }
+    });
+    const extraHeaders: Record<string, string> = {};
+    if (typeof req.headers.range === 'string' && /^bytes=\d*-\d*$/.test(req.headers.range.trim())) {
+      extraHeaders.Range = req.headers.range.trim();
+    }
+    try {
+      const result = await fetchPublicMediaWithRedirects(entry.targetUrl, 'GET', extraHeaders, abortCtrl.signal);
+      if (!result || (!result.response.ok && result.response.status !== 206)) {
+        return res.status(502).json({ error: 'Upstream video download failed.' });
+      }
+      const up = result.response;
+      const upstreamType = (up.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (upstreamType && !isAllowedDownloadContentType(upstreamType)) {
+        try {
+          await up.body?.cancel();
+        } catch {}
+        return res.status(415).json({ error: 'Upstream source did not return a media file.' });
+      }
+      res.status(up.status === 206 ? 206 : 200);
+      const cl = up.headers.get('content-length');
+      if (cl) res.setHeader('Content-Length', cl);
+      const cr = up.headers.get('content-range');
+      if (cr) res.setHeader('Content-Range', cr);
+      const ar = up.headers.get('accept-ranges');
+      if (ar) res.setHeader('Accept-Ranges', ar);
+      if (up.body) {
+        const nodeStream = Readable.fromWeb(up.body as Parameters<typeof Readable.fromWeb>[0]);
+        nodeStream.on('error', () => {
+          try {
+            res.end();
+          } catch {}
+        });
+        nodeStream.pipe(res);
+        return;
+      }
+      const buf = Buffer.from(await up.arrayBuffer());
+      res.setHeader('Content-Length', String(buf.length));
+      return res.end(buf);
+    } catch {
+      if (!res.headersSent) {
+        return res.status(502).json({ error: 'Download stream interrupted.' });
+      }
+      return res.end();
+    }
+  }
+
+  return res.status(404).json({ error: 'Download source missing.' });
 });
 
 // Public Render Health Check (supports GET & HEAD for external uptime monitors)

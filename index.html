@@ -1456,7 +1456,7 @@ let library=[];
 
 function Details({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearerToken=null,onPaymentComplete=null}){
   const [saved,setSaved]=useState(library.includes(m.id)),[more,setMore]=useState(false);
-  const [dlState,setDlState]=useState({status:"idle",percent:0,label:"",indeterminate:false});
+  const [dlState,setDlState]=useState({status:"idle",msg:""});
   const dlAbortRef=useRef(null),dlTimerRef=useRef(null);
   useEffect(()=>()=>{
     if(dlAbortRef.current){try{dlAbortRef.current.abort()}catch(e){}}
@@ -1472,87 +1472,84 @@ function Details({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBeare
   const {isPaid,canDownload,showBuyButton}=access;
   const dlSrc=safeMedia(m.src||(m.sources&&Object.values(m.sources)[0])||"");
   const sw=prefs.lang==="sw";
+  const triggerNativeDownload=(href,fileName)=>{
+    const a=document.createElement("a");
+    a.href=href;
+    if(fileName)a.download=fileName;
+    a.rel="noopener";
+    a.style.display="none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{try{a.remove()}catch(e){}},1000);
+  };
   const startInPageDownload=async()=>{
     if(!canDownload||!dlSrc)return;
-    if(dlState.status==="downloading"){
+    if(dlState.status==="preparing"){
       if(dlAbortRef.current){try{dlAbortRef.current.abort()}catch(e){}}
       dlAbortRef.current=null;
-      setDlState({status:"idle",percent:0,label:"",indeterminate:false});
+      setDlState({status:"idle",msg:""});
       return;
     }
     if(dlTimerRef.current)clearTimeout(dlTimerRef.current);
     const ctrl=new AbortController();
     dlAbortRef.current=ctrl;
-    setDlState({status:"downloading",percent:0,label:"0%",indeterminate:false});
+    setDlState({status:"preparing",msg:""});
     try{
-      const resp=await fetch(dlSrc,{signal:ctrl.signal});
-      if(!resp.ok)throw new Error("HTTP "+resp.status);
-      const total=Number(resp.headers.get("content-length"))||0;
-      let blob;
-      if(resp.body&&typeof resp.body.getReader==="function"){
-        const reader=resp.body.getReader();
-        const chunks=[];
-        let received=0;
-        while(true){
-          const step=await reader.read();
-          if(step.done)break;
-          chunks.push(step.value);
-          received+=step.value.byteLength||step.value.length||0;
-          const prog=pbGuards?.computeDownloadProgress
-            ?pbGuards.computeDownloadProgress(received,total)
-            :{percent:total>0?Math.min(100,Math.round(received/total*100)):null,label:total>0?`${Math.min(100,Math.round(received/total*100))}%`:`${(received/1048576).toFixed(1)} MB`,indeterminate:total<=0};
-          setDlState({status:"downloading",percent:prog.percent??0,label:prog.label,indeterminate:prog.indeterminate});
-        }
-        const mime=resp.headers.get("content-type")||"video/mp4";
-        blob=new Blob(chunks,{type:mime});
-      }else{
-        setDlState({status:"downloading",percent:50,label:"...",indeterminate:true});
-        blob=await resp.blob();
+      let tk="";
+      if(getBearerToken){try{tk=await getBearerToken()}catch(e){}}
+      const headers={"Content-Type":"application/json"};
+      if(tk)headers.Authorization="Bearer "+tk;
+      const resp=await fetch("/api/download/prepare",{
+        method:"POST",
+        headers,
+        body:JSON.stringify({movieId:String(m.id||""),url:dlSrc,title:String(m.t||"video")}),
+        signal:ctrl.signal
+      });
+      const data=await resp.json().catch(()=>({}));
+      if(!resp.ok||!data||!data.ok||!data.downloadUrl){
+        throw new Error(data&&data.error?String(data.error):("HTTP "+resp.status));
       }
       if(ctrl.signal.aborted)return;
-      const fileName=pbGuards?.sanitizeDownloadFilename
-        ?pbGuards.sanitizeDownloadFilename(m.t,dlSrc)
-        :(String(m.t||"video").replace(/[^a-zA-Z0-9._-]+/g,"-")+".mp4");
-      const objUrl=URL.createObjectURL(blob);
-      const a=document.createElement("a");
-      a.href=objUrl;
-      a.download=fileName;
-      a.style.display="none";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(()=>{try{URL.revokeObjectURL(objUrl)}catch(e){}},4000);
+      const safeName=pbGuards?.sanitizeDownloadFilename
+        ?pbGuards.sanitizeDownloadFilename(data.fileName||m.t,dlSrc)
+        :String(data.fileName||"video.mp4");
+      triggerNativeDownload(String(data.downloadUrl),safeName);
       dlAbortRef.current=null;
-      setDlState({status:"done",percent:100,label:"100%",indeterminate:false});
-      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",percent:0,label:"",indeterminate:false}),3500);
+      setDlState({
+        status:"done",
+        msg:sw?"Angalia notification ya Chrome au folda ya Downloads.":"Check Chrome's downloading notification or your Downloads folder."
+      });
+      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",msg:""}),5000);
     }catch(err){
       dlAbortRef.current=null;
       if(err&&err.name==="AbortError"){
-        setDlState({status:"idle",percent:0,label:"",indeterminate:false});
+        setDlState({status:"idle",msg:""});
         return;
       }
-      setDlState({status:"error",percent:0,label:"",indeterminate:false});
-      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",percent:0,label:"",indeterminate:false}),4000);
+      const errMsg=(err&&err.message&&err.message.length<140)?err.message:(sw?"Imeshindwa kuandaa download. Tafadhali jaribu tena.":"Could not prepare download. Please try again.");
+      setDlState({status:"error",msg:errMsg});
+      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",msg:""}),5500);
     }
   };
   const like=m.adult
     ?[...ADULT.filter(x=>x.genre===m.genre),...ADULT.filter(x=>x.genre!==m.genre&&x.type===m.type),...ADULT.filter(x=>x.genre!==m.genre&&x.type!==m.type)].filter(x=>String(x.id)!==String(m.id)).slice(0,8)
     :[...items.filter(x=>x.cat===m.cat),...topTen.filter(x=>x.cat!==m.cat)].filter(x=>String(x.id)!==String(m.id)).slice(0,8);
-  const dlCls="dl-btn"+(dlState.status==="downloading"?" busy":dlState.status==="done"?" done":dlState.status==="error"?" err":"");
+  const dlCls="dl-btn"+(dlState.status==="preparing"?" busy":dlState.status==="done"?" done":dlState.status==="error"?" err":"");
   return html`<section className="watch">
     <${Player} m=${m} user=${user} castingEnabled=${castingEnabled} cfg=${cfg} unlockedMovies=${unlockedMovies} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>
     <h1>${m.t}</h1><div className="chips"><span>${m.cat}</span><span>${m.year}</span><span className="hd">${m.q}</span><span>${m.age||"Not rated"}</span><span>${isPaid?`${Number(m.price||2000).toLocaleString()} ${m.currency||"TZS"}`:(sw?"Bure":"Free")}</span></div>
     <div className="acts">
       <button aria-pressed=${saved} onClick=${toggleSave}>${saved?"✓ In Library":"+ Add to Library"}</button>
       ${showBuyButton&&html`<button type="button" className="buy-gold" onClick=${()=>dispatchEvent(new CustomEvent("kambo-open-buy",{detail:{id:m.id}}))}><${GI} n="shopping_bag"/><span>${sw?"LIPIA SASA":"BUY NOW"}</span></button>`}
-      ${canDownload&&dlSrc&&html`<button type="button" className=${dlCls} onClick=${startInPageDownload} aria-live="polite" aria-label=${dlState.status==="downloading"?`${dlState.label} ${sw?"inapakua — bonyeza kusitisha":"downloading — click to cancel"}`:(sw?"Pakua video":"Download video")}>
-        ${dlState.status==="downloading"&&html`<span className=${"dl-fill"+(dlState.indeterminate?" indet":"")} style=${dlState.indeterminate?null:{width:Math.max(4,dlState.percent)+"%"}} aria-hidden="true"/>`}
+      ${canDownload&&dlSrc&&html`<button type="button" className=${dlCls} onClick=${startInPageDownload} aria-live="polite" aria-label=${dlState.status==="preparing"?(sw?"Inaandaa kupakua — bonyeza kusitisha":"Preparing to download — click to cancel"):(sw?"Pakua video":"Download video")}>
+        ${dlState.status==="preparing"&&html`<span className="dl-fill indet" aria-hidden="true"/>`}
         <span className="dl-label">
-          <${GI} n=${dlState.status==="done"?"check_circle":dlState.status==="error"?"error_outline":dlState.status==="downloading"?"downloading":"download"}/>
-          <span>${dlState.status==="downloading"?`${dlState.label} · ${sw?"Inapakua...":"Downloading..."}`:dlState.status==="done"?(sw?"Imepakuliwa (100%)":"Downloaded (100%)"):dlState.status==="error"?(sw?"Jaribu tena":"Retry download"):(sw?"Pakua":"Download")}</span>
+          <${GI} n=${dlState.status==="done"?"check_circle":dlState.status==="error"?"error_outline":dlState.status==="preparing"?"downloading":"download"}/>
+          <span>${dlState.status==="preparing"?(sw?"Inaandaa kupakua...":"Preparing to download..."):dlState.status==="done"?(sw?"Download imeanza":"Download started"):dlState.status==="error"?(sw?"Jaribu tena":"Retry download"):(sw?"Pakua":"Download")}</span>
         </span>
       </button>`}
     </div>
+    ${dlState.msg&&html`<p className="note" role="status" style=${{marginTop:"8px",color:dlState.status==="error"?"#fca5a5":"#86efac",fontSize:"13px"}}>${dlState.msg}</p>`}
     <p className=${"desc"+(more?"":" short")}>${m.desc||"Placeholder description until real movie content is connected. Add the story of this title here, including its main characters, where it takes place and what is at stake. Longer text stays folded until the viewer asks to read more."}</p>
     <button className="more" aria-expanded=${more} onClick=${()=>setMore(!more)}>${more?"Less":"More"}</button>
     <h2>You may also like</h2><div className="track row">${like.map(x=>{const xp=Number(x.price)>0||(x.price===undefined&&!!x.premium);const xl=xp?`${Number(x.price||2000).toLocaleString()} ${x.currency||"TZS"}`:(prefs.lang==="sw"?"BURE":"FREE");return html`<a key=${x.id} className="card" href=${"#/m/"+x.id}><div className="art" style=${{background:pic(x,400,600)}}><span className="badge">${x.q}</span><span className=${"price-tag"+(xp?"":" free")}>${xl}</span></div><p>${x.t}</p><small>${x.cat} · ${x.year}</small></a>`})}</div></section>`;
