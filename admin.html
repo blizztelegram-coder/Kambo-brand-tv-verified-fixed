@@ -298,6 +298,7 @@ tr:last-child td{border-bottom:0}
   .kpis{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<script src="/keep-alive.js" defer></script>
 </head>
 <body>
 <div id="root"></div>
@@ -1489,20 +1490,30 @@ function AdminApp(){
           <div className="conn-grid">
             <div className=${"conn-item "+(health.services?.expressApi?"ok":"bad")}><div><b>${x("Server API","Server API")}</b><small>${health.services?.expressApi?(pingMs!==null?`${x("Imeunganishwa","Online")} · ${pingMs}ms`:x("Imeunganishwa","Online")):x("Haipatikani","Offline")}</small></div><${I} n="dns"/></div>
             <div className=${"conn-item "+(health.services?.firebaseFirestore?"ok":"warn")}><div><b>Firebase Firestore</b><small>${health.services?.firebaseFirestore?x("Imesync moja kwa moja","Live Cloud Sync"):x("Haiko live","Not connected")}</small></div><${I} n="cloud_done"/></div>
-            <div className=${"conn-item "+(health.services?.r2Storage?"ok":"warn")}><div><b>Cloudflare R2</b><small>${health.services?.r2Storage?(health.services.r2Bucket||x("Imeunganishwa","Connected")):x("Inatumia Local Disk","Local disk fallback")}</small></div><${I} n="cloud_upload"/></div>
+            <div className=${"conn-item "+(health.services?.r2Storage?"ok":"warn")}><div><b>Cloudflare R2</b><small>${health.services?.r2Storage?((health.services.r2NodeCount||1)>1?`${health.services.r2NodeCount} ${x("Nodes zimeunganishwa","Nodes connected")}`:(health.services.r2Bucket||x("Imeunganishwa","Connected"))):x("Inatumia Local Disk","Local disk fallback")}</small></div><${I} n="cloud_upload"/></div>
             <div className="conn-item ok"><div><b>${x("RAM ya Server","Server Memory")}</b><small>${health.memoryMB?.heapUsed||0} / ${health.memoryMB?.heapTotal||0} MB</small></div><${I} n="memory"/></div>
           </div>
           <div className="storage-box">
             <div className="storage-head">
-              <b>${health.storage?.provider==="r2"?`${x("Hifadhi ya Cloudflare R2","Cloudflare R2 Storage")}${health.storage.bucket?` (${health.storage.bucket})`:""}`:x("Hifadhi ya Faili (Uploads)","Media Storage")}</b>
+              <b>${health.storage?.provider==="r2"?`${x("Hifadhi ya Net (Cloudflare R2)","Net Storage (Cloudflare R2)")}${health.storage.bucket?` · ${health.storage.bucket}`:""}`:x("Hifadhi ya Faili (Uploads)","Media Storage")}</b>
               <span>${health.storage?.isReal?(health.storage.usedPct!==null?`${health.storage.usedPct}% ${x("imetumika","used")}`:`${health.storage.usedLabel} ${x("imetumika","used")}`):x("Haikupatikana","Unavailable")}</span>
             </div>
             <div className=${"storage-bar"+((health.storage?.usedPct||0)>=85?" high":"")}><i style=${{width:(health.storage?.isReal?(health.storage.usedPct!==null?health.storage.usedPct:Math.min(100,health.storage.usedBytes>0?Math.max(4,Math.round(health.storage.usedMB/10)):0)):0)+"%"}}/></div>
             <div className="storage-stats">
               ${health.storage?.isReal
-                ?html`<span>${x("Imetumika","Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Iliyobaki","Available")}: <strong>${health.storage.availableLabel}</strong></span>${health.storage.quotaLabel?html`<span>${x("Kikomo","Quota")}: <strong>${health.storage.quotaLabel}</strong></span>`:null}<span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>`
+                ?html`<span>${x("Imetumika (Net)","Net Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Iliyobaki (Net)","Net Available")}: <strong>${health.storage.availableLabel}</strong></span>${health.storage.quotaLabel?html`<span>${x("Kikomo (Net)","Net Capacity")}: <strong>${health.storage.quotaLabel}</strong></span>`:null}<span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>`
                 :html`<span>${health.storage?.error||x("Taarifa halisi za hifadhi hazijapatikana kutoka server","Real storage metrics unavailable from server")}</span>`}
             </div>
+            ${Array.isArray(health.storage?.nodes)&&health.storage.nodes.length>0&&html`<div style=${{display:"grid",gap:"8px",marginTop:"12px"}}>
+              ${health.storage.nodes.map(nd=>html`<div key=${nd.id} style=${{padding:"9px 11px",borderRadius:"10px",background:"rgba(255,255,255,.03)",border:"1px solid "+(nd.status==="online"?"rgba(59,130,246,.28)":"rgba(248,113,113,.4)")}}>
+                <div className="storage-head" style=${{marginBottom:"5px",fontSize:"12px"}}>
+                  <b>${nd.label} <span style=${{fontWeight:500,color:"var(--muted)"}}>· ${nd.bucket}</span></b>
+                  <span className=${"st "+(nd.status==="online"?"ok":"bad")}>${nd.status==="online"?`${nd.usedLabel} / ${nd.quotaLabel} (${nd.usedPct}%)`:x("Hitilafu","Offline")}</span>
+                </div>
+                <div className=${"storage-bar"+((nd.usedPct||0)>=85?" high":"")} style=${{height:"6px"}}><i style=${{width:(nd.status==="online"?(nd.usedPct||0):0)+"%"}}/></div>
+                ${nd.status!=="online"&&nd.error&&html`<small style=${{display:"block",marginTop:"4px",fontSize:"11px",color:"#fca5a5"}}>${nd.error}</small>`}
+              </div>`)}
+            </div>`}
           </div>
         </div>`}
         <div className="grid2">
@@ -1758,16 +1769,35 @@ function AdminApp(){
         <div className="kpis">
           <div className="kpi"><div className="kpi-top">${x("Muda Hewani","Server Uptime")}<${I} n="schedule"/></div><strong>${fmtClock(health.uptimeSec)}</strong><small>Node ${health.nodeVersion}</small></div>
           <div className="kpi"><div className="kpi-top">${x("Kumbukumbu (RAM)","Memory Usage")}<${I} n="memory"/></div><strong>${health.memoryMB.heapUsed} MB</strong><small>RSS: ${health.memoryMB.rss} MB</small></div>
-          <div className="kpi"><div className="kpi-top">${x("Hifadhi Iliyotumika","Storage Used")}<${I} n="storage"/></div><strong>${health.storage?.isReal?health.storage.usedLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.provider==="r2"?`${health.storage.objectCount} ${x("faili kwenye R2","R2 objects")}${health.storage.usedPct!==null?` · ${health.storage.usedPct}%`:""}`:`${health.storage.objectCount} ${x("faili za uploads","uploaded files")}`):(health.storage?.error||x("Kagua muunganisho","Check server health"))}</small></div>
-          <div className="kpi"><div className="kpi-top">${x("Hifadhi Iliyobaki","Storage Available")}<${I} n="cloud_queue"/></div><strong>${health.storage?.isReal?health.storage.availableLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.quotaLabel||`${x("Faili za Ndani","Local Uploads")}: ${health.uploads?.totalMB??0} MB (${health.uploads?.count??0})`):x("Hakuna makadirio ya uongo","No fallback estimate")}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Hifadhi ya Net (Imetumika)","Net Storage Used")}<${I} n="storage"/></div><strong>${health.storage?.isReal?health.storage.usedLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.provider==="r2"?`${health.storage.objectCount} ${x("faili","objects")}${health.storage.nodeCount>1?` · ${health.storage.onlineNodeCount}/${health.storage.nodeCount} nodes`:""}${health.storage.usedPct!==null?` · ${health.storage.usedPct}%`:""}`:`${health.storage.objectCount} ${x("faili za uploads","uploaded files")}`):(health.storage?.error||x("Kagua muunganisho","Check server health"))}</small></div>
+          <div className="kpi"><div className="kpi-top">${x("Hifadhi ya Net (Iliyobaki)","Net Storage Available")}<${I} n="cloud_queue"/></div><strong>${health.storage?.isReal?health.storage.availableLabel:x("Haipatikani","Unavailable")}</strong><small>${health.storage?.isReal?(health.storage.quotaLabel||`${x("Faili za Ndani","Local Uploads")}: ${health.uploads?.totalMB??0} MB (${health.uploads?.count??0})`):x("Hakuna makadirio ya uongo","No fallback estimate")}</small></div>
         </div>
-        ${health.storage?.isReal&&html`<div className="panel" style=${{marginBottom:"14px"}}><div className="storage-head"><b>${health.storage.provider==="r2"?`${x("Matumizi Halisi ya Cloudflare R2","Live Cloudflare R2 Storage")}${health.storage.bucket?` · ${health.storage.bucket}`:""}`:x("Matumizi Halisi ya Faili za Server","Live Server Uploads Storage")}</b><span>${health.storage.usedLabel}${health.storage.quotaLabel?` / ${health.storage.quotaLabel}`:""}${health.storage.usedPct!==null?` (${health.storage.usedPct}%)`:""}</span></div><div className=${"storage-bar"+((health.storage.usedPct||0)>=85?" high":"")}><i style=${{width:(health.storage.usedPct!==null?health.storage.usedPct:Math.min(100,health.storage.usedBytes>0?Math.max(4,Math.round(health.storage.usedMB/10)):0))+"%"}}/></div><div className="storage-stats"><span>${x("Imetumika","Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Iliyobaki","Available")}: <strong>${health.storage.availableLabel}</strong></span><span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>${health.storage.provider==="r2"&&html`<span>${x("Faili za Ndani","Local Disk Uploads")}: <strong>${health.storage.localMB} MB (${health.storage.localCount})</strong></span>`}</div></div>`}
+        ${health.storage?.isReal&&html`<div className="panel" style=${{marginBottom:"14px"}}>
+          <div className="storage-head"><b>${health.storage.provider==="r2"?`${x("Hifadhi ya Net (Cloudflare R2)","Net Storage (Cloudflare R2)")}${health.storage.bucket?` · ${health.storage.bucket}`:""}`:x("Matumizi Halisi ya Faili za Server","Live Server Uploads Storage")}</b><span>${health.storage.usedLabel}${health.storage.quotaLabel?` / ${health.storage.quotaLabel}`:""}${health.storage.usedPct!==null?` (${health.storage.usedPct}%)`:""}</span></div>
+          <div className=${"storage-bar"+((health.storage.usedPct||0)>=85?" high":"")}><i style=${{width:(health.storage.usedPct!==null?health.storage.usedPct:Math.min(100,health.storage.usedBytes>0?Math.max(4,Math.round(health.storage.usedMB/10)):0))+"%"}}/></div>
+          <div className="storage-stats"><span>${x("Net Imetumika","Net Used")}: <strong>${health.storage.usedLabel}</strong></span><span>${x("Net Iliyobaki","Net Available")}: <strong>${health.storage.availableLabel}</strong></span>${health.storage.quotaLabel?html`<span>${x("Net Capacity","Net Capacity")}: <strong>${health.storage.quotaLabel}</strong></span>`:null}<span>${health.storage.provider==="r2"?x("Faili za R2","R2 Objects"):x("Faili za Uploads","Uploaded Files")}: <strong>${health.storage.objectCount}</strong></span>${health.storage.provider==="r2"&&html`<span>${x("Faili za Ndani","Local Disk Uploads")}: <strong>${health.storage.localMB} MB (${health.storage.localCount})</strong></span>`}</div>
+          ${Array.isArray(health.storage.nodes)&&health.storage.nodes.length>0&&html`<div style=${{marginTop:"14px",display:"grid",gap:"8px"}}>
+            <div style=${{fontSize:"12px",fontWeight:700,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".04em"}}>${x("Mgawanyo wa Nodes za R2","R2 Storage Nodes")} (${health.storage.onlineNodeCount}/${health.storage.nodeCount})</div>
+            ${health.storage.nodes.map(nd=>html`<div key=${nd.id} style=${{padding:"10px 12px",borderRadius:"11px",background:"rgba(255,255,255,.03)",border:"1px solid "+(nd.status==="online"?"rgba(59,130,246,.32)":"rgba(248,113,113,.45)")}}>
+              <div className="storage-head" style=${{marginBottom:"6px",fontSize:"12.5px"}}>
+                <b>${nd.label} <span style=${{fontWeight:500,color:"var(--muted)"}}>· ${nd.bucket}</span></b>
+                <span className=${"st "+(nd.status==="online"?"ok":"bad")}>${nd.status==="online"?`${nd.usedLabel} / ${nd.quotaLabel} (${nd.usedPct}%)`:x("Haipatikani","Offline")}</span>
+              </div>
+              <div className=${"storage-bar"+((nd.usedPct||0)>=85?" high":"")} style=${{height:"7px"}}><i style=${{width:(nd.status==="online"?(nd.usedPct||0):0)+"%"}}/></div>
+              <div className="storage-stats" style=${{marginTop:"6px",fontSize:"11.5px"}}>
+                ${nd.status==="online"
+                  ?html`<span>${x("Iliyobaki","Free")}: <strong>${nd.availableLabel}</strong></span><span>${x("Faili","Objects")}: <strong>${nd.objectCount}</strong></span>`
+                  :html`<span style=${{color:"#fca5a5"}}>${nd.error||x("Kagua credentials za node hii","Check this node's env credentials")}</span>`}
+              </div>
+            </div>`)}
+          </div>`}
+        </div>`}
         <div className="grid2">
           <div className="panel">
             <div className="panel-h"><h3>${x("Huduma za Mfumo","System Services")}</h3></div>
             ${[
               ["Firebase Firestore",!!health.services.firebaseFirestore],
-              ["Cloudflare R2 Storage",!!health.services.r2Storage],
+              [`Cloudflare R2 Storage${(health.services.r2NodeCount||0)>1?` (${health.services.r2NodeCount} Nodes)`:""}`,!!health.services.r2Storage],
               ["HarakaPay Payment Gateway",!!health.services.harakaPayConfigured],
               ["Express API Server",health.services.expressApi],
               ["Viewer App (/)",health.services.viewerRoute],

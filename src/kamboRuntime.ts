@@ -1,6 +1,12 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import htm from 'htm';
+import {
+  computePlaybackAccess,
+  getEffectiveDuration,
+  clampPreviewTime,
+  isPreviewExceeded,
+} from './playbackGuards';
 
 class KamboAppBoundary extends React.Component<
   {children: React.ReactNode},
@@ -66,5 +72,11 @@ Object.assign(window, {
     createRoot,
     ErrorBoundary: KamboAppBoundary,
     html: htm.bind(React.createElement),
+  },
+  KamboPlayback: {
+    computePlaybackAccess,
+    getEffectiveDuration,
+    clampPreviewTime,
+    isPreviewExceeded,
   },
 });

@@ -26,6 +26,16 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: USER_APP_URL
+        sync: false
+      - key: ADMIN_APP_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: HARAKAPAY_API_KEY
+        sync: false
+      - key: HARAKAPAY_WEBHOOK_SECRET
+        sync: false
 
   # ========================================================
   # 2. DEDICATED ADMIN STUDIO APP (kambo-brand-admin.onrender.com)
@@ -42,9 +52,17 @@ services:
         value: production
       - key: APP_MODE
         value: admin
+      - key: ADMIN_PATH
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      - key: USER_APP_URL
+        sync: false
+      - key: ADMIN_APP_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
         sync: false
       - key: R2_ACCOUNT_ID
         sync: false

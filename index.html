@@ -284,7 +284,7 @@ input,select{background:#0e172a;border:1px solid #2563eb55;border-radius:14px;pa
 .desc{line-height:1.5;margin:14px 0 4px;color:#ddd5ea}.desc.short{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.more{color:#3b82f6;font-weight:600;padding:4px 0}
 
 .watch h1{font-size:22px;margin:14px 0 8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#0e172a;border-radius:10px;padding:3px 10px;font-size:12px}
-.acts{display:flex;gap:10px;margin-top:14px}.acts button{flex:1;background:#0e1a33;border-radius:14px;padding:11px;font-weight:600}.acts [aria-pressed="true"]{background:#2563eb}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts button,.acts a{flex:1 1 140px;min-height:44px;background:#0e1a33;border-radius:14px;padding:11px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f8fafc;border:1px solid rgba(59,130,246,.28);transition:transform .12s,filter .15s}.acts button:active,.acts a:active{transform:scale(.98)}.acts [aria-pressed="true"]{background:#2563eb;border-color:#60a5fa}.acts .buy-gold{background:linear-gradient(135deg,#fde047 0%,#f5c542 45%,#d97706 100%);color:#1b1203;border:1px solid #fef08a;box-shadow:0 8px 22px rgba(245,197,66,.34);letter-spacing:.02em}.acts .buy-gold:hover{filter:brightness(1.06)}.acts .buy-gold .material-icons-round{color:#1b1203;font-size:19px}.acts .dl-btn{background:linear-gradient(135deg,#0f2a57,#163b7a);border-color:rgba(96,165,250,.48);color:#e0f2fe}
 footer{margin-top:40px;padding-block:24px;border-top:1px solid #2563eb33;color:#94a3b8;font-size:13px}footer nav{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0}
 @property --bnav-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes bnavBorderMove{to{--bnav-angle:360deg}}
@@ -692,6 +692,7 @@ body.light .hk-status.err{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
 .sub-plan-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .pay-now-btn{padding:8px 14px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 4px 14px rgba(37,99,235,.38)}
 </style>
+<script src="/keep-alive.js" defer></script>
 </head>
 <body>
 <div id="splash" class="splash" role="presentation" aria-label="Kambo Brand TV">
@@ -1097,13 +1098,16 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   const hasFullAccess=!!(user&&(user.role==="full_access"||user.role==="admin"));
   const hasActiveSub=subInfo(user,prefs).active;
   const isMovieBought=Array.isArray(unlockedMovies)&&unlockedMovies.includes(String(m.id));
-  const vidPrice=Number(m.price)>0?Math.round(Number(m.price)):(m.price===undefined&&m.premium?2000:0);
+  const pbGuards=window.KamboPlayback;
+  const access=pbGuards
+    ?pbGuards.computePlaybackAccess({price:m.price,premium:m.premium,role:user?.role,hasActiveSub,isMovieBought,previewSeconds:m.previewSeconds,defaultPreviewSeconds:cfg?.settings?.defaultPreviewSeconds})
+    :{vidPrice:Number(m.price)>0?Math.round(Number(m.price)):(m.price===undefined&&m.premium?2000:0),isPaid:(Number(m.price)>0||(m.price===undefined&&!!m.premium)),unlocked:!(Number(m.price)>0||(m.price===undefined&&!!m.premium))||!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought,previewSec:Number(m.previewSeconds)>0?Math.min(3600,Math.round(Number(m.previewSeconds))):Math.max(1,Math.min(3600,Math.round(Number(cfg?.settings?.defaultPreviewSeconds)||10))),canDownload:false,showBuyButton:false};
+  const {vidPrice,isPaid,unlocked,previewSec}=access;
   const vidCur=m.currency||"TZS";
-  const isPaid=vidPrice>0;
-  const globalPreview=Math.max(1,Math.min(3600,Math.round(Number(cfg?.settings?.defaultPreviewSeconds)||10)));
-  const previewSec=Number(m.previewSeconds)>0?Math.min(3600,Math.round(Number(m.previewSeconds))):globalPreview;
-  const unlocked=!isPaid||hasFullAccess||hasActiveSub||isMovieBought;
-  const locked=!unlocked&&t>=previewSec, limit=!unlocked?Math.min(previewSec,dur||previewSec):dur, visible=show;
+  const displayDur=pbGuards?pbGuards.getEffectiveDuration(dur,unlocked,previewSec):(!unlocked?(dur>0?Math.min(previewSec,dur):previewSec):dur);
+  const limit=displayDur;
+  const locked=!unlocked&&limit>0&&(pbGuards?pbGuards.isPreviewExceeded(t,unlocked,limit):t>=limit-0.05);
+  const visible=show;
   const isTall=()=>innerHeight>innerWidth&&matchMedia("(pointer:coarse)").matches;
   const [tall,setTall]=useState(isTall);
   useEffect(()=>{const f=()=>setTall(isTall());addEventListener("resize",f);return()=>removeEventListener("resize",f)},[]);
@@ -1122,11 +1126,13 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
       return true;
     }catch(e){setToast(cx("Imeshindikana kutuma video kwenye TV","Could not load video on TV"));return false}
   };
-  const seek=(x,quiet)=>{const prev=t,y=clamp(x,0,limit||0);setT(y);watched[m.id]=y;
+  const lockNow=()=>{const endAt=limit||previewSec;if(video.current){video.current.pause();if(video.current.currentTime>endAt+0.05)video.current.currentTime=endAt}setT(endAt);watched[m.id]=endAt;setPlaying(false);setShow(true)};
+  const seek=(x,quiet)=>{const prev=t;const y=pbGuards?pbGuards.clampPreviewTime(x,dur,unlocked,previewSec):clamp(x,0,limit||0);setT(y);watched[m.id]=y;
+    if(!unlocked&&limit>0&&y>=limit-0.05){lockNow();return}
     if(castStatus==="connected"&&castPlayer.current&&castCtrl.current&&castPlayer.current.canSeek){castPlayer.current.currentTime=y;castCtrl.current.seek()}
     else if(video.current)video.current.currentTime=y;
     if(!quiet&&Math.abs(y-prev)>=3)emitAct("seek",{dir:y>prev?1:-1,by:Math.round(y-prev),title:m.t})};
-  const play=()=>{if(locked||error)return;if(dur&&t>=dur)seek(0,true);setMenu(false);setCastOpen(false);wake();
+  const play=()=>{if(locked||error)return;if(limit&&t>=limit-0.05){if(!unlocked){lockNow();return}seek(0,true)}setMenu(false);setCastOpen(false);wake();
     if(castStatus==="connected"&&castPlayer.current&&castCtrl.current){if(castPlayer.current.isPaused)castCtrl.current.playOrPause();setPlaying(true);return}
     const v=video.current;if(v){const p=v.play();if(p)p.catch(e=>{if(e.name!=="AbortError"){setPlaying(false);setToast("Tap play to start the video")}})}else setPlaying(true)};
   const pause=()=>{if(castStatus==="connected"&&castPlayer.current&&castCtrl.current){if(!castPlayer.current.isPaused)castCtrl.current.playOrPause();setPlaying(false);wake();return}
@@ -1144,7 +1150,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   useEffect(()=>{dispatchEvent(new CustomEvent("kambo-scare",{detail:{active:scare,title:m.t}}));return()=>{if(scare)dispatchEvent(new CustomEvent("kambo-scare",{detail:{active:false,title:m.t}}))}},[scare,m.t]);
   useEffect(()=>{if(locked){if(video.current)video.current.pause();setPlaying(false);emitAct("locked",{id:m.id,title:m.t,price:vidPrice,currency:vidCur,previewSec})}},[locked,m.id,m.t,vidPrice,vidCur,previewSec]);
   useEffect(()=>{if(src||!playing)return;const i=setInterval(()=>setT(x=>{const y=Math.min(x+.25*rate,limit);watched[m.id]=y;return y}),250);return()=>clearInterval(i)},[src,playing,rate,limit]);
-  useEffect(()=>{if(playing&&limit&&t>=limit){pause();setShow(true);if(unlocked)emitAct("ended",{title:m.t})}},[t,playing,limit,unlocked]);
+  useEffect(()=>{if(playing&&limit&&t>=limit){if(!unlocked){lockNow();return}pause();setShow(true);emitAct("ended",{title:m.t})}},[t,playing,limit,unlocked]);
   useEffect(()=>{const v=video.current;sessionRate=rate;try{sessionStorage.setItem("kambo-rate",rate)}catch(e){}if(v){v.defaultPlaybackRate=rate;v.playbackRate=rate}},[rate,src]);
   useEffect(()=>{const v=video.current;if(v){v.muted=muted;v.volume=volume/100}},[volume,muted,src]);
   useEffect(()=>{if(!playing||!show||menu||castOpen||buyOpen||drag!==null)return;const h=setTimeout(()=>setShow(false),3000);return()=>clearTimeout(h)},[playing,show,poke,menu,castOpen,drag]);
@@ -1193,7 +1199,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
     };
     const rp=new cf.RemotePlayer(),rc=new cf.RemotePlayerController(rp);
     castPlayer.current=rp;castCtrl.current=rc;
-    const onTimeChg=()=>{if(rp.isConnected&&rp.currentTime>0){setT(rp.currentTime);watched[m.id]=rp.currentTime}};
+    const onTimeChg=()=>{if(rp.isConnected&&rp.currentTime>0){if(!unlocked&&rp.currentTime>=previewSec-0.05){rp.currentTime=previewSec;if(!rp.isPaused)rc.playOrPause();setT(previewSec);watched[m.id]=previewSec;setPlaying(false);setShow(true)}else{setT(rp.currentTime);watched[m.id]=rp.currentTime}}};
     const onPauseChg=()=>{if(rp.isConnected)setPlaying(!rp.isPaused)};
     const onDurChg=()=>{if(rp.isConnected&&rp.duration>0)setDur(rp.duration)};
     ctx.addEventListener(cf.CastContextEventType.CAST_STATE_CHANGED,onState);
@@ -1264,17 +1270,19 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
     if(g.mode==="seek")seek(g.to);
     setHud(h=>h&&{...h,hold:false})};
 
-  const at=e=>{const c=pt(e,e.currentTarget);return clamp(c.x/c.w,0,1)*(dur||0)};
-  const scrub={onPointerDown:e=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag(Math.min(at(e),limit))},
-    onPointerMove:e=>{if(drag!==null)setDrag(Math.min(at(e),limit))},
+  const at=e=>{const c=pt(e,e.currentTarget);return clamp(c.x/c.w,0,1)*(displayDur||0)};
+  const scrub={onPointerDown:e=>{e.currentTarget.setPointerCapture(e.pointerId);const next=clamp(at(e),0,limit);setDrag(next)},
+    onPointerMove:e=>{if(drag!==null)setDrag(clamp(at(e),0,limit))},
     onPointerUp:e=>{if(drag!==null){seek(at(e));setDrag(null);wake()}},
     onPointerCancel:()=>setDrag(null),
     onKeyDown:e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(d){e.preventDefault();seek(t+d);wake()}}};
 
   const loaded=e=>{const v=e.target,r=resume.current;setDur(v.duration);setBusy(false);v.playbackRate=rate;
-    if(r.t)v.currentTime=Math.min(r.t,!unlocked?previewSec:v.duration);if(r.play&&!(!unlocked&&r.t>=previewSec))v.play().catch(()=>{});
+    const maxStart=!unlocked?Math.min(previewSec,v.duration||previewSec):v.duration;
+    if(r.t)v.currentTime=Math.min(r.t,maxStart);if(r.play&&!(!unlocked&&r.t>=maxStart-0.05))v.play().catch(()=>{});
     setAudioTracks(v.audioTracks?Array.from(v.audioTracks).map((a,i)=>a.label||a.language||"Track "+(i+1)):[])};
-  const onTime=e=>{const y=e.target.currentTime;if(!unlocked&&y>=previewSec){e.target.pause();if(y>previewSec+0.05)e.target.currentTime=previewSec;setT(previewSec);watched[m.id]=previewSec}else{setT(y);watched[m.id]=y}};
+  const guardVideoSeek=e=>{if(unlocked)return;const endAt=Math.min(previewSec,e.target.duration||previewSec);if(e.target.currentTime>=endAt-0.05){e.target.pause();e.target.currentTime=endAt;setT(endAt);watched[m.id]=endAt;setPlaying(false);setShow(true)}};
+  const onTime=e=>{const y=e.target.currentTime;const endAt=!unlocked?Math.min(previewSec,e.target.duration||previewSec):e.target.duration;if(!unlocked&&y>=endAt-0.05){e.target.pause();if(y>endAt+0.05)e.target.currentTime=endAt;setT(endAt);watched[m.id]=endAt;setPlaying(false);setShow(true)}else{setT(y);watched[m.id]=y}};
   const pickQuality=q=>{emitAct("quality",{q,title:m.t});if(!src){setQuality(q);return}resume.current={t,play:playing};setError(false);setBusy(true);setQuality(q)};
   const pickAudio=i=>{Array.from(video.current.audioTracks).forEach((a,j)=>a.enabled=i===j);setAudio(i)};
   const pickSub=l=>{if(!hasSubs){setSub("");return}setSub(l);emitAct("sub",{sub:l,title:m.t});if(video.current)Array.from(video.current.textTracks).forEach(x=>x.mode=x.language===l?"showing":"disabled")};
@@ -1322,25 +1330,25 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   };
   const back=()=>{if(buyOpen){setBuyOpen(false);return}if(castOpen){setCastOpen(false);return}if(menu){setMenu(false);return}if(full){setFull(false);return}goBack()};
 
-  const shown=drag===null?t:drag, pct=dur?shown/dur*100:0, level=phone??(muted?0:volume);
+  const shown=clamp(drag===null?t:drag,0,displayDur||0), pct=displayDur?clamp(shown/displayDur*100,0,100):0, level=phone??(muted?0:volume);
   const Btn=(n,label,fn,cls="")=>html`<button className=${cls} aria-label=${label} onClick=${()=>{fn();wake()}}><${Icon} n=${n}/></button>`;
   const Group=(title,list)=>html`<div className="set"><h3>${title}</h3><div>${list}</div></div>`;
   const Opt=(label,on,fn,off)=>html`<button key=${label} aria-pressed=${on} disabled=${off} onClick=${fn}>${label}</button>`;
 
   return html`<div ref=${box} className=${"screen"+(full?" full":"")+(rot?" rot":"")+(visible?"":" idle")}>
     <div className="view" style=${{filter:`brightness(${bright/100})`,background:src?"#000":pic(m,960,540)}}>
-      ${src&&html`<video ref=${video} src=${src} playsInline x-webkit-airplay="allow" preload="metadata" onLoadedMetadata=${loaded} onTimeUpdate=${onTime}
-        onPlay=${()=>setPlaying(true)} onPause=${()=>{setPlaying(false);setShow(true)}} onEnded=${()=>{setPlaying(false);setShow(true)}} onWaiting=${()=>setBusy(true)} onPlaying=${()=>setBusy(false)} onCanPlay=${()=>setBusy(false)}
+      ${src&&html`<video ref=${video} src=${src} playsInline x-webkit-airplay="allow" preload="metadata" controlsList=${!unlocked?"nodownload":undefined} onContextMenu=${!unlocked?e=>e.preventDefault():undefined} onLoadedMetadata=${loaded} onTimeUpdate=${onTime} onSeeking=${guardVideoSeek} onSeeked=${guardVideoSeek}
+        onPlay=${()=>{if(!unlocked&&limit>0&&t>=limit-0.05){lockNow();return}setPlaying(true)}} onPause=${()=>{setPlaying(false);setShow(true)}} onEnded=${()=>{setPlaying(false);setShow(true)}} onWaiting=${()=>setBusy(true)} onPlaying=${()=>setBusy(false)} onCanPlay=${()=>setBusy(false)}
         onError=${()=>{setError(true);setBusy(false);setPlaying(false)}}>${subsList.map(s=>html`<track key=${s.lang} kind="subtitles" label=${s.label} srcLang=${s.lang} src=${s.src}/>`)}</video>`}</div>
     <div className="touch" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
     ${castStatus==="connected"&&html`<div className="cast-banner"><${Icon} n="cast"/><b>${cx("Inacheza kwenye TV","Casting to TV")}</b><small>${castDevice||"Smart TV"}</small><div style=${{display:"flex",gap:"8px",marginTop:"6px"}}>${src&&html`<button onClick=${toggle}>${playing?cx("Pumzisha","Pause"):cx("Cheza","Play")}</button>`}<button style=${{background:"#ef444433",color:"#fca5a5",border:"1px solid #ef444466"}} onClick=${stopCast}>${cx("Simamisha","Disconnect")}</button></div></div>`}
     ${busy&&!error&&castStatus!=="connected"&&html`<div className="spin" role="status" aria-label="Loading"/>`}
     <div className="pc">
-      <div className="ptop">${Btn("left","Back",back)}<span>${m.t}</span><em>${quality==="Auto"?m.q:quality}</em>${castingEnabled&&html`<button className=${castStatus==="connected"?"cast-on":castStatus==="connecting"?"cast-wait":""} aria-label=${cx("Tuma kwenye TV","Cast")} aria-expanded=${castOpen} onClick=${openCast}><${Icon} n="cast"/></button>`}<button aria-label="Settings" aria-expanded=${menu} onClick=${()=>{const next=!menu;setCastOpen(false);setMenu(next);if(next)emitAct("settings",{title:m.t});wake()}}><${GI} n="settings"/></button></div>
+      <div className="ptop">${Btn("left","Back",back)}<span>${m.t}</span><em>${!unlocked?cx(`PREVIEW ${clock(displayDur)}`,`PREVIEW ${clock(displayDur)}`):(quality==="Auto"?m.q:quality)}</em>${castingEnabled&&html`<button className=${castStatus==="connected"?"cast-on":castStatus==="connecting"?"cast-wait":""} aria-label=${cx("Tuma kwenye TV","Cast")} aria-expanded=${castOpen} onClick=${openCast}><${Icon} n="cast"/></button>`}<button aria-label="Settings" aria-expanded=${menu} onClick=${()=>{const next=!menu;setCastOpen(false);setMenu(next);if(next)emitAct("settings",{title:m.t});wake()}}><${GI} n="settings"/></button></div>
       ${!locked&&!error&&!busy&&!hud&&castStatus!=="connected"&&html`<div className="mid">${Btn(playing?"pause":"play",playing?"Pause":"Play",toggle,"big")}</div>`}
-      <div className="low"><div className="times"><span>${clock(shown)} / ${clock(dur||0)}</span>${!src&&html`<small>Demo</small>`}${castStatus==="connected"&&html`<small style=${{color:"#4ade80"}}>● ${castDevice||"TV"}</small>`}<i/>
+      <div className="low"><div className="times"><span>${clock(shown)} / ${clock(displayDur||0)}</span>${!unlocked&&html`<small style=${{color:"#f5c542"}}>${cx("Preview","Preview")}</small>`}${!src&&html`<small>Demo</small>`}${castStatus==="connected"&&html`<small style=${{color:"#4ade80"}}>● ${castDevice||"TV"}</small>`}<i/>
           ${Btn(level?"sound":"mute","Volume",()=>openTube(0))}${Btn(full?"shrink":"expand",full?"Exit full screen":"Full screen",fullscreen)}</div>
-        <div className="bar" role="slider" tabIndex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax=${Math.round(dur||0)} aria-valuenow=${Math.round(shown)} aria-valuetext=${clock(shown)} ...${scrub}>
+        <div className="bar" role="slider" tabIndex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax=${Math.round(displayDur||0)} aria-valuenow=${Math.round(shown)} aria-valuetext=${clock(shown)} ...${scrub}>
           <div><b style=${{width:pct+"%"}}/></div><u style=${{left:pct+"%"}}/>${drag!==null&&html`<output style=${{left:clamp(pct,10,90)+"%"}}>${clock(drag)}</output>`}</div></div></div>
     ${locked&&html`<div className="note lock-note">
       <div className="lock-ic" aria-hidden="true"><${GI} n="lock"/></div>
@@ -1414,14 +1422,25 @@ let library=[];
 function Details({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearerToken=null,onPaymentComplete=null}){
   const [saved,setSaved]=useState(library.includes(m.id)),[more,setMore]=useState(false);
   const toggleSave=()=>{const next=!saved;library=saved?library.filter(i=>i!==m.id):[...library,m.id];setSaved(next);emitAct("save",{saved:next,title:m.t});try{localStorage.setItem("kambo-library",JSON.stringify(library))}catch(e){}if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser&&user&&user.uid){window.KamboFirebase.setWatchlistFirestore(user.uid,String(m.id),next).catch(()=>{})}};
-  const isPaid=Number(m.price)>0||(m.price===undefined&&!!m.premium);
+  const hasActiveSub=subInfo(user,prefs).active;
+  const isMovieBought=Array.isArray(unlockedMovies)&&unlockedMovies.includes(String(m.id));
+  const pbGuards=window.KamboPlayback;
+  const access=pbGuards
+    ?pbGuards.computePlaybackAccess({price:m.price,premium:m.premium,role:user?.role,hasActiveSub,isMovieBought,previewSeconds:m.previewSeconds,defaultPreviewSeconds:cfg?.settings?.defaultPreviewSeconds})
+    :{isPaid:Number(m.price)>0||(m.price===undefined&&!!m.premium),unlocked:!(Number(m.price)>0||(m.price===undefined&&!!m.premium))||!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought,canDownload:!(Number(m.price)>0||(m.price===undefined&&!!m.premium))||!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought,showBuyButton:(Number(m.price)>0||(m.price===undefined&&!!m.premium))&&!(!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought)};
+  const {isPaid,canDownload,showBuyButton}=access;
+  const dlSrc=safeMedia(m.src||(m.sources&&Object.values(m.sources)[0])||"");
   const like=m.adult
     ?[...ADULT.filter(x=>x.genre===m.genre),...ADULT.filter(x=>x.genre!==m.genre&&x.type===m.type),...ADULT.filter(x=>x.genre!==m.genre&&x.type!==m.type)].filter(x=>String(x.id)!==String(m.id)).slice(0,8)
     :[...items.filter(x=>x.cat===m.cat),...topTen.filter(x=>x.cat!==m.cat)].filter(x=>String(x.id)!==String(m.id)).slice(0,8);
   return html`<section className="watch">
     <${Player} m=${m} user=${user} castingEnabled=${castingEnabled} cfg=${cfg} unlockedMovies=${unlockedMovies} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>
     <h1>${m.t}</h1><div className="chips"><span>${m.cat}</span><span>${m.year}</span><span className="hd">${m.q}</span><span>${m.age||"Not rated"}</span><span>${isPaid?`${Number(m.price||2000).toLocaleString()} ${m.currency||"TZS"}`:(prefs.lang==="sw"?"Bure":"Free")}</span></div>
-    <div className="acts"><button aria-pressed=${saved} onClick=${toggleSave}>${saved?"✓ In Library":"+ Add to Library"}</button></div>
+    <div className="acts">
+      <button aria-pressed=${saved} onClick=${toggleSave}>${saved?"✓ In Library":"+ Add to Library"}</button>
+      ${showBuyButton&&html`<button type="button" className="buy-gold" onClick=${()=>dispatchEvent(new CustomEvent("kambo-open-buy",{detail:{id:m.id}}))}><${GI} n="shopping_bag"/><span>${prefs.lang==="sw"?"LIPIA SASA":"BUY NOW"}</span></button>`}
+      ${canDownload&&dlSrc&&html`<a className="dl-btn" href=${dlSrc} download=${(String(m.t||"video").replace(/[^a-zA-Z0-9._-]+/g,"-"))+".mp4"} target="_blank" rel="noopener noreferrer"><${GI} n="download"/><span>${prefs.lang==="sw"?"Pakua":"Download"}</span></a>`}
+    </div>
     <p className=${"desc"+(more?"":" short")}>${m.desc||"Placeholder description until real movie content is connected. Add the story of this title here, including its main characters, where it takes place and what is at stake. Longer text stays folded until the viewer asks to read more."}</p>
     <button className="more" aria-expanded=${more} onClick=${()=>setMore(!more)}>${more?"Less":"More"}</button>
     <h2>You may also like</h2><div className="track row">${like.map(x=>{const xp=Number(x.price)>0||(x.price===undefined&&!!x.premium);const xl=xp?`${Number(x.price||2000).toLocaleString()} ${x.currency||"TZS"}`:(prefs.lang==="sw"?"BURE":"FREE");return html`<a key=${x.id} className="card" href=${"#/m/"+x.id}><div className="art" style=${{background:pic(x,400,600)}}><span className="badge">${x.q}</span><span className=${"price-tag"+(xp?"":" free")}>${xl}</span></div><p>${x.t}</p><small>${x.cat} · ${x.year}</small></a>`})}</div></section>`;
@@ -1674,8 +1693,8 @@ function AuthPage({p,save,modeInit="login",onAuth,showBack=false,cfg=null,isInst
   const passOk=pass.length>=6,matchOk=pass2.length>0&&pass===pass2;
   return html`<div className="auth-page">
     <div className="auth-bg-wrap" aria-hidden="true">
-      <img className="auth-bg" src="/src/assets/images/kambo_splash_b_1798667325894.jpg" alt="" referrerpolicy="no-referrer"/>
-      <img className="auth-img" src="/src/assets/images/kambo_splash_b_1798667325894.jpg" alt="" referrerpolicy="no-referrer"/>
+      <img className="auth-bg" src="/src/assets/images/kambo_splash_b_1798667325894.jpg" alt="" referrerPolicy="no-referrer"/>
+      <img className="auth-img" src="/src/assets/images/kambo_splash_b_1798667325894.jpg" alt="" referrerPolicy="no-referrer"/>
       <div className="auth-shade"/>
     </div>
     <div className="auth-topbar">
@@ -1691,7 +1710,7 @@ function AuthPage({p,save,modeInit="login",onAuth,showBack=false,cfg=null,isInst
       <div className="auth-shell">
         <div className="auth-showcase" aria-label="Kambo Brand Tv">
           <img src=${appIcon||"/kambo-logo-full.jpg"} alt="Kambo Brand Tv" referrerPolicy="no-referrer" style=${appIcon?{width:"92px",aspectRatio:"1/1",borderRadius:"22px"}:null}/>
-          <h2>${x(html`Burudani halisi ya <b>Kambo Brand Tv</b>`,html`Stream cinema on <b>Kambo Brand Tv</b>`)}</h2>
+          <h2>${p.lang==="sw"?html`Burudani halisi ya <b key="b">Kambo Brand Tv</b>`:html`Stream cinema on <b key="b">Kambo Brand Tv</b>`}</h2>
           <p>${x("Tazama filamu, tamthilia, vipindi na video za kipekee popote ulipo — kwa ubora wa hali ya juu kwenye simu, tablet au TV yako.","Watch movies, series, shows, and exclusive originals anywhere in crisp quality on phone, tablet, or TV.")}</p>
           <div className="auth-feats">
             <div className="auth-feat"><${GI} n="hd"/><span>${x("Ubora wa HD na 4K unaoenda haraka","Fast adaptive HD and 4K streaming")}</span></div>
@@ -1705,7 +1724,7 @@ function AuthPage({p,save,modeInit="login",onAuth,showBack=false,cfg=null,isInst
               ?html`<img className="auth-logo-ic" src=${appIcon} alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`
               :html`<img className="auth-logo-full" src="/kambo-logo-full.jpg" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}
             <p className="auth-kicker">${x("Filamu · Tamthilia · Burudani","Movies · Series · Entertainment")}</p>
-            <h1>${reg?x(html`Fungua akaunti ya <b>Kambo Brand Tv</b>`,html`Join <b>Kambo Brand Tv</b>`):x(html`Karibu <b>Kambo Brand Tv</b>`,html`Welcome back`)}</h1>
+            <h1>${reg?(p.lang==="sw"?html`Fungua akaunti ya <b key="b">Kambo Brand Tv</b>`:html`Join <b key="b">Kambo Brand Tv</b>`):(p.lang==="sw"?html`Karibu <b key="b">Kambo Brand Tv</b>`:html`Welcome back`)}</h1>
             <p className="auth-sub">${reg?x("Jisajili sasa uanze kutazama papo hapo.","Create your account to start watching right away."):x("Ingia kwenye akaunti yako uendelee kutazama.","Sign in to continue watching your favorites.")}</p>
           </div>
           <button type="button" className="auth-google" onClick=${googleLogin} disabled=${busy}>
@@ -1911,7 +1930,7 @@ function RotKb({val,setVal,onSend,onHide,lang}){
     </div>
   </div>`;
 }
-function Guide({p,page,arg,user}){
+function Guide({p,page,arg,user,getBearerToken=null}){
   const [full,setFull]=useState(false),[rot,setRot]=useState(false),[kb,setKb]=useState(false);
   const readViewport=()=>{const vv=window.visualViewport;return{w:vv?.width||document.documentElement.clientWidth,h:vv?.height||innerHeight,top:vv?.offsetTop||0,left:vv?.offsetLeft||0}};
   const [viewport,setViewport]=useState(readViewport),viewportRef=useRef(viewport),baseViewportHeight=useRef(viewport.h);
@@ -2089,9 +2108,11 @@ function Guide({p,page,arg,user}){
     setSay({text:x("Ninatafakari...","Thinking...")});
     (async()=>{
       try{
-        let tk="";
-        const fb=window.KamboFirebase;
-        if(fb&&typeof fb.getIdToken==="function"){try{tk=(await fb.getIdToken())||""}catch(e){}}
+        let tk=getBearerToken?await getBearerToken():"";
+        if(!tk){
+          const fb=window.KamboFirebase;
+          if(fb&&typeof fb.getIdToken==="function"){try{tk=(await fb.getIdToken())||""}catch(e){}}
+        }
         const res=await fetch('/api/ai/chat',{
           method:'POST',
           headers:{'Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},
@@ -2498,7 +2519,7 @@ function App(){
     ${searching?html`<label className="hsearch"><${Icon} n="search"/><input ref=${input} type="search" enterKeyHint="search" aria-label="Search" placeholder=${page==="c"?T("Search")+" "+arg:T("Search")} value=${q} onFocus=${()=>setFocused(true)} onChange=${e=>{setQ(e.target.value);setFocused(true);emitAct("search",{q:e.target.value})}}/></label><button className="kh-icon" aria-label="Close search" onClick=${closeSearch}>✕</button>`
     :html`<a className="kh-brand" href="#/">${appIcon&&html`<img className="kh-logo" src=${appIcon} alt=""/>`}<span className="kh-name">${brandHead} <b>${brandTail||"TV"}</b></span></a><div className="kh-actions">${!isInstalled&&html`<button type="button" className="get-app-btn" onClick=${triggerInstall} aria-label="Install App"><${GI} n="download"/><span>Install App</span></button>`}<button className="kh-icon" aria-label="Search" onClick=${openSearch}><${Icon} n="search"/></button>${IconLink("#/notifications","bell","Notifications")}<a className="kh-icon" href="#/profile" aria-label="Profile" style=${{padding:0,overflow:"hidden",display:"grid",placeItems:"center",borderRadius:"50%",width:"32px",height:"32px",border:"1.5px solid rgba(255,255,255,.24)"}}>${authUser?.photoURL?html`<img src=${authUser.photoURL} alt="Profile" style=${{width:"100%",height:"100%",objectFit:"cover"}} referrerPolicy="no-referrer"/>`:html`<span style=${{fontSize:"13px",fontWeight:"700",color:"#fff"}}>${authUser?.name?authUser.name.charAt(0).toUpperCase():(authUser?.email?authUser.email.charAt(0).toUpperCase():"U")}</span>`}</a></div>`}</div></header>`}
   ${(!page||page==="c")&&html`<div className="kh cats"><nav className="kh-nav" aria-label="Categories"><ul>${allCats.map(([label,c])=>html`<li key=${label}><a className="kh-pill" style=${{display:"flex",alignItems:"center"}} aria-pressed=${c?route==="c/"+c:!route} href=${c?link(c):"#/"}>${label}</a></li>`)}</ul></nav></div>`}
-  ${brandUpdate&&!isAuth&&!isLegal&&html`<div style=${{padding:"0 14px"}}><div className="update-banner" role="alert"><div className="update-banner-l"><img src=${brandUpdate.icon||appIcon} alt="" referrerpolicy="no-referrer"/><div><b>${brandUpdate.title}</b><small>${brandUpdate.message}</small></div></div><div className="update-banner-r"><button type="button" className="cta" onClick=${()=>applyBrandUpdate(brandUpdate.noteId)}>${sx("Sasisha (Update)","Update")}</button><button type="button" className="upd-x" aria-label=${sx("Funga","Dismiss")} onClick=${dismissBrandUpdate}>✕</button></div></div></div>`}
+  ${brandUpdate&&!isAuth&&!isLegal&&html`<div style=${{padding:"0 14px"}}><div className="update-banner" role="alert"><div className="update-banner-l"><img src=${brandUpdate.icon||appIcon} alt="" referrerPolicy="no-referrer"/><div><b>${brandUpdate.title}</b><small>${brandUpdate.message}</small></div></div><div className="update-banner-r"><button type="button" className="cta" onClick=${()=>applyBrandUpdate(brandUpdate.noteId)}>${sx("Sasisha (Update)","Update")}</button><button type="button" className="upd-x" aria-label=${sx("Funga","Dismiss")} onClick=${dismissBrandUpdate}>✕</button></div></div></div>`}
   ${open&&html`<div><div className="shade" onClick=${()=>setOpen(false)}/><aside className="drawer" aria-label=${sx("Mipangilio na Akaunti","Settings and Account")}>
     <div className="drawer-top"><b style=${{display:"inline-flex",alignItems:"center",gap:"8px"}}>${appIcon&&html`<img src=${appIcon} alt="" style=${{width:"26px",height:"26px",borderRadius:"8px",objectFit:"cover"}}/>`}${brandHead} <em>${brandTail||"TV"}</em></b><button type="button" aria-label=${sx("Funga menyu","Close menu")} onClick=${()=>setOpen(false)}>✕</button></div>
     <a className="d-prof" href="#/profile" onClick=${()=>setOpen(false)}>
@@ -2541,7 +2562,7 @@ function App(){
   </aside></div>`}
   ${installModalEl}
   ${pwaToast&&html`<div className="pwa-toast" role="status">${pwaToast}</div>`}
-  ${!isAuth&&!isLegal&&!open&&p.ai&&html`<${Guide} p=${p} page=${page||""} arg=${arg} user=${authUser}/>`}
+  ${!isAuth&&!isLegal&&!open&&p.ai&&html`<${Guide} p=${p} page=${page||""} arg=${arg} user=${authUser} getBearerToken=${getBearerToken}/>`}
   <main className=${page&&!["c","search","m"].includes(page)?"bare":""}>${body}</main>
   ${!isAuth&&!isLegal&&html`<footer><b>${brandTitle}</b><p>${st.tagline||"Movies, series, interviews and music in one place."}</p><${Social}/><nav>${[["about","About Us"],["contact","Contact Us"],["privacy","Privacy Policy"],["terms","Terms & Conditions"],["terms-of-use","Terms of Use"],["help","Help & Support"]].map(([to,l])=>html`<a key=${to} href=${"#/"+to}>${l}</a>`)}</nav>© 2026 ${brandTitle}</footer>`}
   ${!isAuth&&!isLegal&&html`<nav className="bottom" aria-label="Main">${[["","house","Home"],["c/"+(categoriesList[0]||"Films"),"clapperboard","Movie"],["c/Music","music-2","Music"],["18","lock","18+"],["profile","user-round","Profile"]].filter(([to])=>!(p.family&&to==="18")).map(([to,n,l])=>{const activeNav=route===to||(to&&route.toLowerCase()===to.toLowerCase());return html`<a key=${l} className=${activeNav?"on":""} aria-current=${activeNav?"page":undefined} href=${"#/"+encodeURI(to)}><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html:L[n]}}/>${T(l)}</a>`})}</nav>`}</div>`;
