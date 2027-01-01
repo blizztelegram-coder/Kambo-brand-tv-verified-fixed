@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070e1c">
+<meta name="theme-color" content="#040714">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -362,10 +362,11 @@ body.light .card small,body.light .alist small,body.light .explore small,body.li
 body.light .alist button{background:#fff;border-color:rgba(22,17,30,.1);color:#16111e}
 body.light .alist b{color:#16111e}
 body.light .explore li,body.light .srow{color:#16111e;border-color:rgba(22,17,30,.1)}
-body.light .guide{background:transparent;color:#2c3036;border-color:transparent;box-shadow:none}
-body.light .ask{background:#fffef8;border-color:#4b5058}
-body.light .ask input{color:#2c3036}
-body.light .ask input::placeholder{color:#6e737c}
+body.light .guide{background:#fffef8;color:#2c3036;border-color:#4b5058;box-shadow:0 14px 36px rgba(22,17,30,.18)}
+body.light .guide::after{background:#fffef8;border-color:#4b5058}
+body.light .guide p{color:#2c3036}
+body.light .guide-input{color:#2c3036}
+body.light .guide-input::placeholder{color:#6e737c}
 body.light .pwa-modal p,body.light .fib-info small{color:#4d4559}
 body.light .fib-info b{color:#16111e}
 body.light .pwa-toast{background:#1d1420;color:#fff}
@@ -420,10 +421,11 @@ main.bare{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .adult h2{align-items:center}.adult h2 button{font-size:13px;color:#3b82f6}.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mini{aspect-ratio:2/3;border-radius:18px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;padding:10px;color:#fff;min-width:0}.mini b{font-size:14px}.mini small{font-size:10px;text-transform:uppercase;color:#d5cfe0;margin-top:4px}
 @media(min-width:768px){.big-card{flex-basis:300px}.duo{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .screen.full.rot{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}.rot .pc{padding:8px 44px 12px}
-.guide-layer{position:fixed;z-index:105;top:0;left:0;width:100vw;width:100dvw;height:100vh;height:100dvh;pointer-events:none;transform-origin:0 0;transition:transform .56s cubic-bezier(.22,1.12,.36,1),left .56s cubic-bezier(.22,1.12,.36,1),width .56s cubic-bezier(.22,1.12,.36,1),height .56s cubic-bezier(.22,1.12,.36,1);will-change:transform,left}
+.guide-layer{position:fixed;z-index:105;top:0;left:0;width:100vw;width:100dvw;height:100vh;height:100dvh;pointer-events:none;transform-origin:0 0;transition:transform .56s cubic-bezier(.22,1.12,.36,1);will-change:transform}
 .guide-layer.rot{left:100vw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform:rotate(90deg)}
-.guide-layer>.bot,.guide-layer>.guide{pointer-events:auto}
-.bot{position:absolute;z-index:1;width:78px;height:94px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;transition:width .28s ease,height .28s ease,filter .25s}.bot.fs{width:62px;height:75px}.bot .body{display:block;width:100%;height:100%;animation:float 2.6s ease-in-out infinite;transform-origin:50% 62%;will-change:transform}.bot img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 10px #0009)}
+.guide-cluster{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transition:left .28s ease,top .28s ease}
+.guide-cluster>*{pointer-events:auto}
+.bot{position:relative;z-index:1;flex:none;width:78px;height:94px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;transition:width .28s ease,height .28s ease,filter .25s}.bot.fs{width:62px;height:75px}.bot .body{display:block;width:100%;height:100%;animation:float 2.6s ease-in-out infinite;transform-origin:50% 62%;will-change:transform}.bot img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 10px #0009)}
 .bot.hop .body{animation:hop .6s ease 2}.bot.wave .body{animation:wave .6s ease-in-out 2}.bot.like .body{animation:hop .4s ease 3}.bot.dizzy .body{animation:dizzy .5s linear infinite;filter:hue-rotate(25deg) blur(.4px)}
 .bot.dance .body{animation:dance .65s ease-in-out infinite}.bot.peek .body{animation:peek 1s ease-in-out 2}.bot.spin .body{animation:twirl .95s cubic-bezier(.22,1,.36,1)}.bot.align-rot .body{animation:alignRot .88s cubic-bezier(.22,1.08,.36,1)}.bot.bob .body{animation:bob 1.2s ease-in-out infinite}
 .bot.spin::before,.bot.align-rot::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #2563eb;box-shadow:0 0 16px #2563eb99,inset 0 0 12px #ffffff44;pointer-events:none;animation:spinRing .85s cubic-bezier(.16,1,.3,1) forwards}
@@ -451,13 +453,14 @@ main.bare{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .fx{position:absolute;top:-18px;left:-10px;right:-10px;text-align:center;font-size:18px;pointer-events:none;white-space:nowrap}.like .fx{animation:rise 1.2s ease-out}.dizzy .fx{animation:wave .5s linear infinite}
 @keyframes float{50%{transform:translateY(-5px)}}@keyframes hop{40%{transform:translateY(-16px) scale(.96,1.06)}70%{transform:scale(1.07,.93)}}@keyframes wave{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@keyframes peek{40%{transform:translateX(-10px) rotate(-16deg)}70%{transform:scale(1.12)}}@keyframes dizzy{25%{transform:rotate(18deg) translateX(5px)}50%{transform:translateY(5px)}75%{transform:rotate(-18deg) translateX(-5px)}}
 @keyframes pop{0%{opacity:0;transform:none}10%{opacity:1}45%{opacity:0;transform:translateY(-22px) rotate(90deg)}100%{opacity:0}}@keyframes rise{from{transform:translateY(14px) scale(.6)}40%{transform:scale(1.4)}to{transform:translateY(-14px)}}
-.guide{position:absolute;z-index:2;display:flex;flex-direction:column;background:#111827;color:#f8fafc;border:1px solid #334155;border-radius:16px;padding:12px;box-shadow:0 14px 36px rgba(0,0,0,.38);font-family:"Plus Jakarta Sans",sans-serif;animation:bubblePop .26s cubic-bezier(.2,1.3,.4,1)}
+.guide{position:relative;z-index:2;display:flex;flex-direction:column;box-sizing:border-box;width:100%;min-height:88px;max-height:var(--guide-max-height,240px);overflow:visible;background:#111827;color:#f8fafc;border:1px solid #334155;border-radius:16px;padding:12px;box-shadow:0 14px 36px rgba(0,0,0,.38);font-family:"Plus Jakarta Sans",sans-serif;animation:bubblePop .26s cubic-bezier(.2,1.3,.4,1)}
+.guide::after{content:"";position:absolute;z-index:0;left:50%;bottom:-7px;width:13px;height:13px;background:#111827;border-right:1px solid #334155;border-bottom:1px solid #334155;transform:translateX(-50%) rotate(45deg)}
 .guide.fs{padding:10px 12px}
 .guide-sketch{display:none}
 .guide-strokes{animation:pencilBoil .85s steps(1,end) .58s infinite;will-change:transform}
 .guide-strokes .pencil-s1{stroke-dasharray:var(--plen,900);stroke-dashoffset:0;animation:pencilDraw .5s cubic-bezier(.22,1,.36,1) both}
 .guide-strokes .pencil-s2{stroke-dasharray:var(--plen,900);stroke-dashoffset:0;animation:pencilDraw .56s cubic-bezier(.22,1,.36,1) .09s both}
-.guide-content{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;transform:none!important}
+.guide-content{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:inherit;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;transform:none!important}
 .guide.fs .guide-content{gap:6px}
 @keyframes bubblePop{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes pencilDraw{0%{stroke-dashoffset:var(--plen,900);opacity:.25}15%{opacity:.95}100%{stroke-dashoffset:0;opacity:1}}
@@ -467,21 +470,16 @@ main.bare{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .guide .cta{background:#2563eb;color:#fff;border:1px solid #3b82f6;border-radius:10px;padding:7px 12px;font-size:13px;font-family:"Plus Jakarta Sans",sans-serif;margin:0}
 .guide .cta.buy-cta{background:#b91c1c;color:#fffdf8;border-color:#450a0a}
 .guide button,.guide a{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l3.6-.8L20.2 6.6a1.8 1.8 0 0 0 0-2.5l-.3-.3a1.8 1.8 0 0 0-2.5 0L3.8 17.4 3 21z' fill='%23f5e7c4' stroke='%233d4147' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M3 21l1.7-.4L3.4 19.3z' fill='%233d4147'/%3E%3C/svg%3E") 2 21,pointer}
-.ask{display:flex;align-items:center;gap:6px;height:42px;padding:0 5px 0 12px;background:#1e293b;border:1px solid #475569;border-radius:12px;box-shadow:none}
-.ask:focus-within,.ask.kb-on{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.18)}
-.ask input,body.light .ask input{flex:1;min-width:0;width:auto;height:100%;margin:0;padding:0;border:0;outline:0;border-radius:0;background:none;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;color:#f8fafc;caret-color:#60a5fa}
-.ask input::placeholder{color:#94a3b8}
-.ask .pencil-nib{display:none}
-@keyframes pencilNibBlink{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(4deg) translateY(-1.5px)}}
-.ask button{flex:none;width:32px;height:32px;padding:0;border-radius:50%;background:#2563eb;border:1px solid #3b82f6;color:#fff;display:grid;place-items:center}
-.ask button:disabled{opacity:.38}
-.ask .material-icons-round{font-size:16px}
-.pencil-dots{display:inline-flex;align-items:center;gap:4px;margin-left:5px;vertical-align:middle}
-.pencil-dots i{display:inline-block;width:5px;height:5px;background:#454950;border-radius:46% 54% 50% 48% / 52% 48% 54% 46%;animation:pencilDot .9s ease-in-out infinite}
-.pencil-dots i:nth-child(2){animation-delay:.18s;width:4.5px;height:5px}
-.pencil-dots i:nth-child(3){animation-delay:.36s;width:5px;height:4.5px}
-@keyframes pencilDot{0%,80%,100%{transform:translateY(0) scale(.85);opacity:.45}40%{transform:translateY(-3.5px) scale(1.1);opacity:.95}}
-.guide.fs .ask{height:38px;padding:0 4px 0 10px}.guide.fs .ask button{width:28px;height:28px}
+.guide-entry{position:relative;display:flex;align-items:flex-end;min-height:36px;padding:0 35px 0 0}
+.guide-input,body.light .guide-input{display:block;flex:1;min-width:0;width:100%;min-height:36px;max-height:96px;margin:0;padding:7px 0;border:0;outline:0;resize:none;overflow-y:auto;border-radius:0;background:transparent;font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;line-height:1.45;color:#f8fafc;caret-color:#60a5fa}
+.guide-input::placeholder{color:#94a3b8}
+.guide-input:focus-visible{outline:0}
+.guide-send{position:absolute;right:0;bottom:3px;flex:none;width:30px;height:30px;padding:0;border-radius:50%;background:#2563eb;border:1px solid #3b82f6;color:#fff;display:grid;place-items:center}
+.guide-send:disabled{opacity:.38}
+.guide-send .material-icons-round{font-size:16px}
+.guide-focus-lock,.guide-focus-lock body{overflow:hidden!important;overscroll-behavior:none}
+.guide .cta{flex:none}
+.guide.fs .guide-send{width:28px;height:28px}
 .rot-kb{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:7px max(12px,env(safe-area-inset-bottom)) 8px max(12px,env(safe-area-inset-top));background:#0a1226f2;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #2563eb55;box-shadow:0 -10px 28px #000a;display:flex;flex-direction:column;gap:5px;animation:kbUp .24s cubic-bezier(.22,1,.36,1);pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @keyframes kbUp{from{opacity:0;transform:translateY(100%)}}
 .rot-kb .krow{display:flex;justify-content:center;gap:5px;width:100%;max-width:680px;margin:0 auto}
@@ -702,7 +700,7 @@ body.light .hk-status.err{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
 </div>
 <script>
 (function(){
-  var el=document.getElementById("splash"),word=document.getElementById("splash-word"),done=false,closeTimer,fallbackTimer;
+  var el=document.getElementById("splash"),word=document.getElementById("splash-word"),done=false,appReady=false,closeTimer;
   if(!el||!word)return;
   var title="Kambo Brand TV",step=48;
   for(var i=0;i<title.length;i++){
@@ -714,23 +712,23 @@ body.light .hk-status.err{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
   }
   el.classList.add("typing");
   function close(){
-    if(done)return;done=true;
-    clearTimeout(closeTimer);clearTimeout(fallbackTimer);
+    if(done||!appReady)return;done=true;
+    clearTimeout(closeTimer);
     el.classList.add("hide");
     setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},380);
   }
   el.addEventListener("click",close);
-  window.addEventListener("load",function(){closeTimer=setTimeout(close,1500)},{once:true});
-  fallbackTimer=setTimeout(close,6000);
+  window.addEventListener("kambo-app-ready",function(){
+    appReady=true;
+    closeTimer=setTimeout(close,1500);
+  },{once:true});
 })();
 </script>
 <div id="root"></div>
 <script type="module" src="/src/firebaseBridge.ts"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
-<script>
-const {useState,useEffect,useRef}=React,html=htm.bind(React.createElement);
+<script type="module" src="/src/kamboRuntime.ts"></script>
+<script type="module">
+const {useState,useEffect,useRef,createRoot,ErrorBoundary,html}=window.KamboRuntime;
 const safeMedia=u=>{
   if(!u)return"";
   const s=String(u).trim();
@@ -1915,13 +1913,17 @@ function RotKb({val,setVal,onSend,onHide,lang}){
 }
 function Guide({p,page,arg,user}){
   const [full,setFull]=useState(false),[rot,setRot]=useState(false),[kb,setKb]=useState(false);
-  const view=(r=state.current.rot)=>{const w=document.documentElement.clientWidth,h=(window.visualViewport||{}).height||innerHeight;return r?{w:h,h:w}:{w,h}};
+  const readViewport=()=>{const vv=window.visualViewport;return{w:vv?.width||document.documentElement.clientWidth,h:vv?.height||innerHeight,top:vv?.offsetTop||0,left:vv?.offsetLeft||0}};
+  const [viewport,setViewport]=useState(readViewport),viewportRef=useRef(viewport),baseViewportHeight=useRef(viewport.h);
+  viewportRef.current=viewport;
+  const view=(r=state.current.rot)=>{const{w,h}=viewportRef.current;return r?{w:h,h:w}:{w,h}};
   const mapDelta=(dx,dy,r=state.current.rot)=>r?{x:dy,y:-dx}:{x:dx,y:dy};
   const sz=fs=>fs?{W:62,H:75}:{W:78,H:94};
   const fit=(c,fs=state.current.full,r=state.current.rot)=>{const v=view(r),{W,H}=sz(fs);return{x:clamp(c.x,4,v.w-W-4),y:clamp(c.y,4,v.h-H-4)}};
   const [pos,setPos]=useState(()=>fit(botPos||{x:9999,y:view(false).h-94-88},false,false)),[open,setOpen]=useState(false),[say,setSay]=useState(null),[q,setQ]=useState(""),[mood,setMood]=useState(""),[,redraw]=useState(0);
   const [asleep,setAsleep]=useState(false),[watching,setWatching]=useState(false),[afraid,setAfraid]=useState(false);
-  const d=useRef(null),woke=useRef(Date.now()),state=useRef({}),timers=useRef({}),field=useRef();
+  const d=useRef(null),woke=useRef(Date.now()),state=useRef({}),timers=useRef({}),field=useRef(),guideEl=useRef(null),focusScroll=useRef(null);
+  const [guideHeight,setGuideHeight]=useState(120);
   const prevWatch=useRef(false),prevFull=useRef(false),prevRot=useRef(false),prevAfraid=useRef(false),lastScareSay=useRef(0),lastSearchSay=useRef(0),lastAct=useRef("");
   const x=(sw,en)=>(state.current.lang||p.lang)==="sw"?sw:en;
   const busy=useRef(false),touched=useRef(0);busy.current=open||!!say;
@@ -2046,7 +2048,15 @@ function Guide({p,page,arg,user}){
     const l=[x("Karibu "+who+"! Naweza kukusaidia nini leo?","Welcome "+who+"! How can I help you today?"),x("Habari "+who+"! Unatamani kutazama nini?","Hi "+who+"! What would you like to watch?"),x("Niko hapa kwa ajili yako. Nikutafutie nini?","I'm here for you. What can I find for you?")];return{text:l[Math.floor(Math.random()*l.length)]}};
   useEffect(()=>{botPos=pos},[pos]);
   useEffect(()=>{if(!open||!rot)setKb(false)},[open,rot]);
-  useEffect(()=>{const f=()=>{setPos(p=>fit(p));redraw(n=>n+1)},v=window.visualViewport||window;v.addEventListener("resize",f);
+  useEffect(()=>{const f=()=>{
+      const next=readViewport(),inputFocused=document.activeElement===field.current;
+      viewportRef.current=next;setViewport(next);
+      if(!inputFocused)baseViewportHeight.current=next.h;
+    };
+    const vv=window.visualViewport;
+    window.addEventListener("resize",f);
+    vv?.addEventListener("resize",f);
+    vv?.addEventListener("scroll",f);
     const i=setInterval(()=>{const st=state.current;if(d.current||document.hidden||busy.current||st.asleep||st.afraid||Date.now()-touched.current<6000)return;
       const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;
       if(st.watching){
@@ -2061,8 +2071,11 @@ function Guide({p,page,arg,user}){
       }
       if(Math.random()<.42&&!reduced){const s=view();const to=Math.random()<.5?4:9999,side=to===4?-1:1;setPos(fit({x:to,y:s.h*(.28+Math.random()*.55)},false));act("walk",1800);turnHead([[6*side,1200],[0,0]])}
       else{const r=Math.random();if(r<.35)glance();else if(r<.52)act(st.arg==="Music"?"dance":"hop",st.arg==="Music"?2600:1200);else if(r<.68)waveHand();else if(r<.84)act("peek",1400);else act("spin",800)}},6000);
-    return()=>{v.removeEventListener("resize",f);clearInterval(i);Object.values(timers.current).forEach(clearTimeout)}},[]);
-  const reply=()=>{const t=q.trim();if(!t)return;setQ("");if(rot)setKb(false);
+    return()=>{window.removeEventListener("resize",f);vv?.removeEventListener("resize",f);vv?.removeEventListener("scroll",f);clearInterval(i);Object.values(timers.current).forEach(clearTimeout)}},[]);
+  const lockPageScroll=()=>{if(focusScroll.current)return;focusScroll.current={x:window.scrollX,y:window.scrollY};document.documentElement.classList.add("guide-focus-lock");const at=focusScroll.current;requestAnimationFrame(()=>window.scrollTo(at.x,at.y))};
+  const unlockPageScroll=()=>{const at=focusScroll.current;focusScroll.current=null;document.documentElement.classList.remove("guide-focus-lock");if(at)requestAnimationFrame(()=>window.scrollTo(at.x,at.y))};
+  useEffect(()=>()=>{const at=focusScroll.current;document.documentElement.classList.remove("guide-focus-lock");focusScroll.current=null;if(at)window.scrollTo(at.x,at.y)},[]);
+  const reply=()=>{const t=q.trim();if(!t)return;setQ("");if(field.current)field.current.style.height="36px";if(rot)setKb(false);
     if(/^(hi|hey|hel+ow?|mambo|habari|niaje|vipi|salama|shikamoo|sasa)(?![a-z])/i.test(t)){waveHand();const who=(user&&user.name)||x("Rafiki","Friend");setSay({text:(/^shikamoo/i.test(t)?"Marahaba ":x("Mambo ","Hello "))+who+"! 👋 "+x("Nikusaidie nini?","How can I help?")});return}
     if(/naangalia|nafanya|movie hii|what am i watching|current|playing/i.test(t)){const m=state.current.movie;
       if(m){act(state.current.scary?"peek":"hop");setSay({text:x("Unaangalia "+m.t+" ("+m.cat+")"+(state.current.watching?" sasa hivi":" — iko paused")+(state.current.scary?". Inatisha kidogo! 😱":"!"),"You're on "+m.t+" ("+m.cat+")"+(state.current.watching?" — playing now":" — paused")+(state.current.scary?". Looks scary! 😱":"!"))});return}
@@ -2115,7 +2128,7 @@ function Guide({p,page,arg,user}){
       if(Math.hypot(vx,vy)>.04)raf.current=requestAnimationFrame(step);
       else if(hits>=5){act("dizzy",2200);setSay({text:x("Aah! Naona mawenge...","Whoa! I'm so dizzy...")+" 😵‍💫"});later("say",()=>setSay(null),2400)}};
     raf.current=requestAnimationFrame(step)};
-  const down=e=>{if(!e.isPrimary)return;cancelAnimationFrame(raf.current);touched.current=Date.now();const here={x:e.currentTarget.offsetLeft,y:e.currentTarget.offsetTop};setPos(here);setMood("");e.currentTarget.setPointerCapture(e.pointerId);d.current={trail:[{x:e.clientX,y:e.clientY,t:e.timeStamp}],at:here,x:e.clientX,y:e.clientY,from:here,last:mapDelta(e.clientX,e.clientY).x,dir:0,turns:[],moved:false,dizzy:false}};
+  const down=e=>{if(!e.isPrimary)return;cancelAnimationFrame(raf.current);touched.current=Date.now();const layer=e.currentTarget.closest(".guide-layer"),r=e.currentTarget.getBoundingClientRect(),lr=layer?.getBoundingClientRect(),here=rot?pos:{x:r.left-(lr?.left||0),y:r.top-(lr?.top||0)};setPos(here);setMood("");e.currentTarget.setPointerCapture(e.pointerId);d.current={trail:[{x:e.clientX,y:e.clientY,t:e.timeStamp}],at:here,x:e.clientX,y:e.clientY,from:here,last:mapDelta(e.clientX,e.clientY).x,dir:0,turns:[],moved:false,dizzy:false}};
   const move=e=>{const g=d.current;if(!g)return;const md=mapDelta(e.clientX-g.x,e.clientY-g.y);
     if(!g.moved&&Math.hypot(md.x,md.y)<8)return;g.moved=true;const raw={x:g.from.x+md.x,y:g.from.y+md.y},at=fit(raw);setPos(at);g.at=at;
     g.trail=[...g.trail,{x:e.clientX,y:e.clientY,t:e.timeStamp}].filter(k=>e.timeStamp-k.t<100);
@@ -2127,42 +2140,43 @@ function Guide({p,page,arg,user}){
   const up=e=>{const g=d.current;d.current=null;touched.current=Date.now();if(!g||e.type!=="pointerup")return;if(!g.moved){tap();return}
     const k=g.trail[0],dt=e.timeStamp-(k?k.t:0);if(!k||dt<=0||dt>160||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
     const vd=mapDelta(e.clientX-k.x,e.clientY-k.y);const vx=clamp(vd.x/dt,-3,3),vy=clamp(vd.y/dt,-3,3);if(Math.hypot(vx,vy)>.25)fling(g.at,vx,vy)};
-  const v=view(rot),{W,H}=sz(full),kbOn=rot&&open&&kb,safeH=kbOn?Math.max(150,v.h-156):v.h;
-  const minTop=(open||say)?boxSz.h+16:(full?76:92);
-  const kbAbove=kbOn&&safeH>=210;
-  const botX=pos.x,botY=kbOn?clamp(pos.y,kbAbove?Math.min(118,safeH-H-4):4,Math.max(4,safeH-H-4)):((open||say)?Math.min(Math.max(pos.y,minTop),Math.max(minTop,v.h-H-4)):pos.y);
-  const bw=kbOn&&!kbAbove?Math.min(340,v.w-W-28):Math.min(full?220:260,v.w-24),above=true;
-  const bubble=kbOn&&!kbAbove
-    ?{width:bw,left:clamp(botX+W/2>v.w/2?botX-bw-10:botX+W+10,12,v.w-bw-12),bottom:v.h-safeH+8}
-    :{width:bw,left:clamp(botX+W/2-bw/2,12,v.w-bw-12),bottom:v.h-botY+4};
-  const tailNum=clamp(botX+W/2-bubble.left,22,bw-22);
-  const tail=tailNum+"px";
-  const placement=kbOn&&!kbAbove?"kb-side":above?"above":"below";
-  const guideEl=useRef(null);
-  const [boxSz,setBoxSz]=useState({w:bw,h:112});
+  const v=view(rot),{W}=sz(full),inputFocused=document.activeElement===field.current;
+  const keyboardOpen=inputFocused&&viewport.h<baseViewportHeight.current-100;
+  const kbOn=rot&&open&&kb,safeH=Math.max(120,v.h-(kbOn?156:0)),hasGuide=open||!!say;
+  const botW=Math.min(W,keyboardOpen||kbOn?56:W,Math.max(36,(safeH-24)*78/94)),botH=botW*94/78;
+  const guideMaxHeight=Math.max(84,safeH-botH-32),guideWidth=hasGuide?Math.min(full?220:260,Math.max(84,v.w-24)):botW;
+  const measuredGuideHeight=hasGuide?Math.min(guideHeight,guideMaxHeight):0;
+  const maxBotY=Math.max(4,safeH-botH-8),minBotY=hasGuide?Math.min(8+measuredGuideHeight+6,maxBotY):4;
+  const botY=clamp(pos.y-(rot?0:viewport.top),minBotY,maxBotY);
+  const clusterTop=hasGuide?botY-measuredGuideHeight-6:botY;
+  const clusterLeft=clamp(pos.x+W/2-guideWidth/2,8,Math.max(8,v.w-guideWidth-8));
+  const layerStyle=rot
+    ?{left:`${innerWidth}px`,width:`${viewport.h}px`,height:`${viewport.w}px`}
+    :{top:`${viewport.top}px`,left:`${viewport.left}px`,width:`${viewport.w}px`,height:`${viewport.h}px`};
   useEffect(()=>{
-    if(!(open||say)||!guideEl.current)return;
+    if(!hasGuide||!guideEl.current)return;
     const el=guideEl.current;
-    const measure=()=>{const r=el.getBoundingClientRect();if(r.width>0&&r.height>0)setBoxSz(prev=>(Math.abs(prev.w-r.width)<1&&Math.abs(prev.h-r.height)<1)?prev:{w:Math.round(r.width),h:Math.round(r.height)})};
+    const measure=()=>{const h=el.getBoundingClientRect().height;if(h>0)setGuideHeight(prev=>Math.abs(prev-h)<1?prev:Math.round(h))};
     measure();
     if(typeof ResizeObserver==="function"){
       const ro=new ResizeObserver(measure);
       ro.observe(el);
       return()=>ro.disconnect();
     }
-  },[open,say,q,full,rot,bw]);
+  },[hasGuide,say,q,full,rot,guideWidth,guideMaxHeight]);
   const msgText=say?say.text:x("Nikusaidie nini?","How can I help?");
-  return html`<div className=${"guide-layer"+(rot?" rot":"")}>${(open||say)&&html`<div ref=${guideEl} className=${"guide "+placement+(full?" fs":"")} role="dialog" aria-label="AI" style=${{...bubble,"--tail":tail}}>
+  return html`<div className=${"guide-layer"+(rot?" rot":"")} style=${layerStyle}><div className="guide-cluster" style=${{left:clusterLeft,top:clusterTop,width:guideWidth}}>
+    ${hasGuide&&html`<div ref=${guideEl} className=${"guide"+(full?" fs":"")} role="dialog" aria-label="AI" style=${{"--guide-max-height":`${guideMaxHeight}px`}}>
       <div className="guide-content">
-        <div className=${"ask"+(kbOn?" kb-on":"")}><input ref=${field} readOnly=${rot} inputMode=${rot?"none":"text"} onFocus=${()=>{clearTimeout(timers.current.say);if(!open)setOpen(true)}} onClick=${()=>{if(rot){clearTimeout(timers.current.say);if(!open)setOpen(true);setKb(true)}}} aria-label=${x("Andika ujumbe","Type a message")} placeholder=${x("Andika ujumbe...","Type a message...")} enterKeyHint="send" value=${q} onChange=${e=>{clearTimeout(timers.current.say);if(!open)setOpen(true);setQ(e.target.value)}} onKeyDown=${e=>{if(e.key==="Enter")reply();if(e.key==="Escape"){setOpen(false);setSay(null);setKb(false)}}}/><button aria-label=${x("Tuma","Send")} disabled=${!q.trim()} onClick=${reply}><${GI} n="send"/></button></div>
         <p role="status">${msgText}</p>
+        <div className="guide-entry"><textarea ref=${field} className="guide-input" readOnly=${rot} inputMode=${rot?"none":"text"} rows="1" onFocus=${()=>{clearTimeout(timers.current.say);if(!open)setOpen(true);lockPageScroll()}} onBlur=${unlockPageScroll} onClick=${()=>{if(rot){clearTimeout(timers.current.say);if(!open)setOpen(true);setKb(true)}}} aria-label=${x("Andika ujumbe","Type a message")} placeholder=${x("Andika ujumbe...","Type a message...")} enterKeyHint="send" value=${q} onChange=${e=>{clearTimeout(timers.current.say);if(!open)setOpen(true);setQ(e.currentTarget.value);e.currentTarget.style.height="auto";e.currentTarget.style.height=Math.min(e.currentTarget.scrollHeight,96)+"px"}} onKeyDown=${e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();reply()}if(e.key==="Escape"){e.preventDefault();e.currentTarget.blur();setOpen(false);setSay(null);setKb(false)}}}/><button className="guide-send" aria-label=${x("Tuma","Send")} disabled=${!q.trim()} onPointerDown=${e=>e.preventDefault()} onClick=${reply}><${GI} n="send"/></button></div>
         ${say&&(say.buyId!==undefined||say.to)&&html`<div style=${{display:"flex",gap:"6px",flexWrap:"wrap"}}>${say.buyId!==undefined&&html`<button type="button" className="cta buy-cta" onClick=${()=>{dispatchEvent(new CustomEvent("kambo-open-buy",{detail:{id:say.buyId}}));setOpen(false);setSay(null);setKb(false)}}><${GI} n="shopping_bag"/>${say.buyLabel||x("Nunua Movie","Buy Movie")}</button>`}${say.to&&html`<a className="cta" href=${"#/"+say.to} onClick=${()=>{setOpen(false);setSay(null);setKb(false)}}>${say.buyId!==undefined?x("Vifurushi","Plans"):x("Nipeleke","Take me there")}</a>`}</div>`}
       </div>
     </div>`}
     ${kbOn&&html`<${RotKb} val=${q} setVal=${setQ} onSend=${reply} onHide=${()=>setKb(false)} lang=${p.lang}/>`}
-    <button className=${"bot "+mood+(full?" fs":"")+(asleep?" asleep":"")+(back?" back":"")+(afraid?" scared":"")} aria-label=${x("Msaidizi","Assistant")} style=${{left:botX,top:botY}} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onClick=${e=>{if(e.detail===0)tap()}} onContextMenu=${e=>e.preventDefault()}>
+    <button className=${"bot "+mood+(full?" fs":"")+(asleep?" asleep":"")+(back?" back":"")+(afraid?" scared":"")} aria-label=${x("Msaidizi","Assistant")} style=${{width:botW,height:botH}} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onClick=${e=>{if(e.detail===0)tap()}} onContextMenu=${e=>e.preventDefault()}>
       <span className="body"><img src=${hand!==null?WAVE[hand]:asleep?BOT_SLEEP:back?(look?HEAD[look]:BOT_BACK):look?HEAD[look]:BOT} alt="" draggable="false"/></span>
-      ${[0,1,2].map(i=>html`<i key=${i} className="pop"/>`)}<span className="fx" aria-hidden="true">${asleep?"💤":mood==="shock"?"❗":mood==="jump-scare"?"😱":afraid?"🫣😱":mood==="like"?"👍❤️":mood==="dance"?"🎶":mood==="dizzy"?"💫⭐💫":mood==="align-rot"?"✨🔄✨":mood==="spin"?"✨💫✨":""}</span></button></div>`;
+      ${[0,1,2].map(i=>html`<i key=${i} className="pop"/>`)}<span className="fx" aria-hidden="true">${asleep?"💤":mood==="shock"?"❗":mood==="jump-scare"?"😱":afraid?"🫣😱":mood==="like"?"👍❤️":mood==="dance"?"🎶":mood==="dizzy"?"💫⭐💫":mood==="align-rot"?"✨🔄✨":mood==="spin"?"✨💫✨":""}</span></button></div></div>`;
 }
 
 function App(){
@@ -2174,6 +2188,7 @@ function App(){
   const [isInstalled,setIsInstalled]=useState(()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
   const [installGuide,setInstallGuide]=useState(false),[pwaToast,setPwaToast]=useState(""),[brandUpdate,setBrandUpdate]=useState(null),[unlockedMovies,setUnlockedMovies]=useState([]);
   const input=useRef(),tokenRef=useRef(""),cfgRef=useRef(null);
+  useEffect(()=>{window.dispatchEvent(new Event("kambo-app-ready"))},[]);
   tokenRef.current=authToken;
   const getBearerToken=async()=>{
     if(tokenRef.current)return tokenRef.current;
@@ -2390,7 +2405,7 @@ function App(){
   const onLogout=async()=>{const tk=authToken;navStack.length=0;navStack.push("");setAuthUser(null);setAuthToken("");setUnlockedMovies([]);if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser){try{await window.KamboFirebase.signOutGoogle()}catch(e){}}if(tk){try{await fetch("/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tk}})}catch(e){}}};
   const save=c=>setP(old=>{const n={...old,...c};try{localStorage.setItem("kambo-prefs",JSON.stringify(n))}catch(e){}return n});
   useEffect(()=>{document.body.classList.toggle("light",p.theme==="light");document.documentElement.lang=p.lang},[p.theme,p.lang]);
-  const appIcon=safeMedia(cfg&&cfg.settings&&cfg.settings.appIcon)||"/kambo-icon-nobg.png";
+  const appIcon=safeMedia(cfg&&cfg.settings&&cfg.settings.appIcon)||"/pwa-192x192.png";
   useEffect(()=>{
     ["icon","apple-touch-icon"].forEach(rel=>{
       let lnk=document.querySelector(`link[rel='${rel}']`);
@@ -2531,7 +2546,7 @@ function App(){
   ${!isAuth&&!isLegal&&html`<footer><b>${brandTitle}</b><p>${st.tagline||"Movies, series, interviews and music in one place."}</p><${Social}/><nav>${[["about","About Us"],["contact","Contact Us"],["privacy","Privacy Policy"],["terms","Terms & Conditions"],["terms-of-use","Terms of Use"],["help","Help & Support"]].map(([to,l])=>html`<a key=${to} href=${"#/"+to}>${l}</a>`)}</nav>© 2026 ${brandTitle}</footer>`}
   ${!isAuth&&!isLegal&&html`<nav className="bottom" aria-label="Main">${[["","house","Home"],["c/"+(categoriesList[0]||"Films"),"clapperboard","Movie"],["c/Music","music-2","Music"],["18","lock","18+"],["profile","user-round","Profile"]].filter(([to])=>!(p.family&&to==="18")).map(([to,n,l])=>{const activeNav=route===to||(to&&route.toLowerCase()===to.toLowerCase());return html`<a key=${l} className=${activeNav?"on":""} aria-current=${activeNav?"page":undefined} href=${"#/"+encodeURI(to)}><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML=${{__html:L[n]}}/>${T(l)}</a>`})}</nav>`}</div>`;
 }
-ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+createRoot(document.getElementById("root")).render(html`<${ErrorBoundary}><${App}/></${ErrorBoundary}>`);
 </script>
 </body>
 </html>

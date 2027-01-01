@@ -2069,8 +2069,8 @@ app.get('/viewer-manifest.webmanifest', (_req, res) => {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    theme_color: '#070d1e',
-    background_color: '#070d1e',
+    theme_color: '#040714',
+    background_color: '#040714',
     icons: pwaIconsList(appSettings.appIcon),
   });
 });

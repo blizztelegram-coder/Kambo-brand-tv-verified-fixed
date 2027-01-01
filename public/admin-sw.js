@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kambo-admin-pwa-v3';
+const CACHE_NAME = 'kambo-admin-pwa-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
