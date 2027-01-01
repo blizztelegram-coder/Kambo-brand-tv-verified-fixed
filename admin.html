@@ -733,7 +733,7 @@ function AdminApp(){
   const [admin,setAdmin]=useState(null),[token,setToken]=useState("");
   const [tab,setTab]=useState("dashboard"),[sidePanel,setSidePanel]=useState(false);
   const [stats,setStats]=useState(null),[items,setItems]=useState([]),[cats,setCats]=useState([]),[catObjs,setCatObjs]=useState([]),[users,setUsers]=useState([]),[plans,setPlans]=useState([]),[health,setHealth]=useState(null),[ads,setAds]=useState([]),[notes,setNotes]=useState([]),[socialLinks,setSocialLinks]=useState([]),[settings,setSettings]=useState(null);
-  const settingsSavedRef=useRef({appName:"",appIcon:""});
+  const settingsSavedRef=useRef({appName:""});
   const [q,setQ]=useState(""),[catF,setCatF]=useState("All"),[uq,setUq]=useState(""),[uFilter,setUFilter]=useState("all");
   const [editItem,setEditItem]=useState(null),[newCat,setNewCat]=useState(""),[editCat,setEditCat]=useState(null);
   const [confirmDel,setConfirmDel]=useState(""),[editUserModal,setEditUserModal]=useState(null),[newUserModal,setNewUserModal]=useState(false),[nu,setNu]=useState({name:"",email:"",password:"",role:"user",days:"30",planName:"Monthly"});
@@ -796,7 +796,7 @@ function AdminApp(){
 
   const fireSystemNotify=useCallback(async(title,body,url="/")=>{
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
-    const icon=safeMedia(settings?.appIcon||settings?.adminDp)||"/pwa-192x192.png";
+    const icon="/pwa-192x192.png";
     try{
       if(navigator.serviceWorker){
         const reg=await navigator.serviceWorker.getRegistration();
@@ -804,7 +804,7 @@ function AdminApp(){
       }
       new Notification(title,{body,icon});
     }catch(e){}
-  },[settings?.appIcon,settings?.adminDp]);
+  },[]);
 
   const requestAdminNotify=async()=>{
     if(typeof Notification==="undefined"){setNotifPerm("unsupported");say(x("Kivinjari hiki hakiruhusu arifa.","Browser notifications are not supported here."));return}
@@ -839,14 +839,11 @@ function AdminApp(){
   },[]);
 
   useEffect(()=>{
-    const ico=safeMedia(settings?.appIcon||settings?.adminDp);
     let lnk=document.querySelector("link[rel~='icon']");
-    if(ico){
-      if(!lnk){lnk=document.createElement("link");lnk.rel="icon";document.head.appendChild(lnk)}
-      lnk.href=ico;
-    }else if(lnk){lnk.href="/pwa-192x192.png"}
+    if(!lnk){lnk=document.createElement("link");lnk.rel="icon";document.head.appendChild(lnk)}
+    lnk.href="/pwa-192x192.png";
     if(settings?.appName)document.title=`${settings.appName} — Admin Studio`;
-  },[settings?.adminDp,settings?.appIcon,settings?.appName]);
+  },[settings?.appName]);
 
   const getAuthHeader=useCallback(async()=>{
     if(token)return"Bearer "+token;
@@ -918,7 +915,7 @@ function AdminApp(){
         const catWithCounts=catList.map(c=>({...c,count:itList.filter(m=>!m.adult&&m.category===c.name).length}));
         const breakdown=catWithCounts.map(c=>({name:c.name,count:c.count}));
         breakdown.push({name:"18+ Page",count:itList.filter(m=>!!m.adult).length});
-        const defSet={appName:"Kambo Brand Tv",tagline:"Movies, series, interviews and music in one place.",maintenance:false,allowRegistration:true,castingEnabled:true,adsEnabled:true,requireAuthForCatalog:false,defaultPlanDays:30,defaultPreviewSeconds:10,adminDp:"",appIcon:"",harakaPayEnabled:true,harakaPayMerchantName:"Kambo Brand Tv",lipaNumber:"",paymentInfo:"HarakaPay Mobile Money (M-Pesa / Mixx by Yas / Airtel Money / HaloPesa)",whatsapp:"https://www.whatsapp.com/",instagram:"https://www.instagram.com/",tiktok:"https://www.tiktok.com/",announcement:"",supportEmail:"support@kambobrandtv.com",supportPhone:"",supportHours:"Mon–Sun · 08:00 – 22:00 EAT",supportAddress:"Dar es Salaam, Tanzania",supportNote:"",privacyText:"",termsText:"",termsOfUseText:""};
+        const defSet={appName:"Kambo Brand Tv",tagline:"Movies, series, interviews and music in one place.",maintenance:false,allowRegistration:true,castingEnabled:true,adsEnabled:true,requireAuthForCatalog:false,defaultPlanDays:30,defaultPreviewSeconds:10,adminDp:"",harakaPayEnabled:true,harakaPayMerchantName:"Kambo Brand Tv",lipaNumber:"",paymentInfo:"HarakaPay Mobile Money (M-Pesa / Mixx by Yas / Airtel Money / HaloPesa)",whatsapp:"https://www.whatsapp.com/",instagram:"https://www.instagram.com/",tiktok:"https://www.tiktok.com/",announcement:"",supportEmail:"support@kambobrandtv.com",supportPhone:"",supportHours:"Mon–Sun · 08:00 – 22:00 EAT",supportAddress:"Dar es Salaam, Tanzania",supportNote:"",privacyText:"",termsText:"",termsOfUseText:""};
         setFbNeedsSeed(!pub.settings&&catList.length===0&&itList.length===0);
         const st={
           totalUsers:usrList.length,
@@ -939,7 +936,7 @@ function AdminApp(){
         setPingMs(Math.round(performance.now()-t0));
         setStats(st);setItems(itList);setCats(catNames);setCatObjs(catWithCounts);
         const resolvedSet={...defSet,...(pub.settings||{})};
-        settingsSavedRef.current={appName:String(resolvedSet.appName||"").trim(),appIcon:String(resolvedSet.appIcon||"").trim()};
+        settingsSavedRef.current={appName:String(resolvedSet.appName||"").trim()};
         setUsers(usrList);setPlans(pub.plans||[]);setHealth(baseHl);setAds(pub.ads||[]);setNotes(pub.notifications||[]);setSocialLinks(pub.socialLinks||[]);setSettings(resolvedSet);
       }else{
         setFbNeedsSeed(false);
@@ -959,7 +956,7 @@ function AdminApp(){
         setPingMs(Math.round(performance.now()-t0));
         setStats(st);setItems(ct.items||[]);setCats(ct.categories||[]);setCatObjs(cg.categories||[]);
         const resolvedSe=se.settings||null;
-        if(resolvedSe)settingsSavedRef.current={appName:String(resolvedSe.appName||"").trim(),appIcon:String(resolvedSe.appIcon||"").trim()};
+        if(resolvedSe)settingsSavedRef.current={appName:String(resolvedSe.appName||"").trim()};
         setUsers(us.users||[]);setPlans(pl.plans||[]);setHealth(hl);setAds(ad.ads||[]);setNotes(nt.notifications||[]);setSocialLinks(so.socialLinks||[]);setSettings(resolvedSe);
       }
     }catch(e){if(e.message!=="Unauthorized")say(e.message)}
@@ -1220,17 +1217,14 @@ function AdminApp(){
     if(e)e.preventDefault();
     const body=nextSet||settings;
     const prevName=String(settingsSavedRef.current.appName||"").trim();
-    const prevIcon=String(settingsSavedRef.current.appIcon||"").trim();
     const nextName=String(body?.appName||"Kambo Brand Tv").trim();
-    const nextIcon=String(body?.appIcon||"").trim();
     const nameChanged=!!prevName&&nextName!==prevName;
-    const iconChanged=nextIcon!==prevIcon;
     try{
       if(fbAdmin&&window.KamboFirebase){
         await window.KamboFirebase.saveSettingsFirestore(body);
         syncExpressSettings(body);
-        if(nameChanged||iconChanged){
-          const what=nameChanged&&iconChanged?x("jina na icon ya app","the app name and icon"):nameChanged?x(`jina la app kuwa "${nextName}"`,`the app name to "${nextName}"`):x("icon mpya ya app","the app icon");
+        if(nameChanged){
+          const what=x(`jina la app kuwa "${nextName}"`,`the app name to "${nextName}"`);
           await window.KamboFirebase.sendNotificationFirestore({
             title:`App Update — ${nextName}`,
             message:x(`Admin amesasisha ${what}. Bonyeza Update / Sasisha ili kupata muonekano mpya.`,`Admin updated ${what}. Tap Update to load the latest version.`),
@@ -1241,15 +1235,15 @@ function AdminApp(){
       }else{
         await api("/api/admin/settings",{method:"PUT",body:JSON.stringify(body)});
       }
-      settingsSavedRef.current={appName:nextName,appIcon:nextIcon};
-      say(nameChanged||iconChanged
-        ?x("Jina/Icon vimehifadhiwa na arifa ya Update imetumwa kwa watumiaji!","App name/icon saved and an Update notification was sent!")
+      settingsSavedRef.current={appName:nextName};
+      say(nameChanged
+        ?x("Jina limehifadhiwa na arifa ya Update imetumwa kwa watumiaji!","App name saved and an Update notification was sent!")
         :x("Mipangilio imehifadhiwa!","Settings saved!"));
       await loadAll();
     }catch(ex){say(ex.message)}
   };
   const openBrandModal=()=>{
-    setBrandModal({adminDp:settings?.adminDp||"",appIcon:settings?.appIcon||""});
+    setBrandModal({adminDp:settings?.adminDp||""});
   };
   const uploadBrandImage=async(field,e,inSettingsForm=false)=>{
     const file=e.target.files?.[0];e.target.value="";if(!file)return;
@@ -1268,31 +1262,16 @@ function AdminApp(){
   const saveBrandModal=async e=>{
     e.preventDefault();if(!brandModal)return;
     setBrandBusy(true);
-    const prevIcon=String(settingsSavedRef.current.appIcon||settings?.appIcon||"").trim();
-    const nextIcon=String(brandModal.appIcon||"").trim();
-    const iconChanged=nextIcon!==prevIcon;
     try{
-      const patch={adminDp:brandModal.adminDp,appIcon:brandModal.appIcon};
+      const patch={adminDp:brandModal.adminDp};
       if(fbAdmin&&window.KamboFirebase){
         await window.KamboFirebase.saveSettingsFirestore(patch);
         syncExpressSettings(patch);
-        if(iconChanged){
-          const nm=String(settings?.appName||"Kambo Brand Tv");
-          await window.KamboFirebase.sendNotificationFirestore({
-            title:`App Update — ${nm}`,
-            message:x("Admin amesasisha icon mpya ya app. Bonyeza Update / Sasisha ili kupata muonekano mpya.","Admin updated the app icon. Tap Update to load the new look."),
-            audience:"all",
-            type:"system"
-          });
-        }
       }else{
         await api("/api/admin/settings",{method:"PUT",body:JSON.stringify(patch)});
       }
-      settingsSavedRef.current={...settingsSavedRef.current,appIcon:nextIcon};
       setBrandModal(null);
-      say(iconChanged
-        ?x("Admin DP & Icon zimesasishwa na arifa ya Update imetumwa!","Admin DP & App Icon updated and Update notification sent!")
-        :x("Admin DP & Icon ya App zimesasishwa!","Admin DP & App Icon updated!"));
+      say(x("Admin DP imesasishwa!","Admin DP updated!"));
       await loadAll();
     }catch(ex){say(ex.message)}
     finally{setBrandBusy(false)}
@@ -1441,13 +1420,12 @@ function AdminApp(){
   const maxCat=Math.max(1,...((stats?.categoryBreakdown)||[]).map(c=>c.count));
 
   const adminDpUrl=safeMedia(settings?.adminDp);
-  const appIconUrl=safeMedia(settings?.appIcon);
   return html`<div className="shell">
     <div className="hdr-wrap">
       <header className="topbar">
         <div className="topbar-l">
           <button className="btn btn-sec btn-sm" onClick=${()=>setSidePanel(true)} aria-label=${x("Fungua menyu na mipangilio","Open menu and settings")} title=${x("Menyu & Mipangilio","Menu & Settings")}><${I} n="menu"/></button>
-          <button type="button" className="dp-btn" onClick=${openBrandModal} aria-label=${x("Weka Admin DP na Icon ya App","Set Admin DP & App Icon")} title=${x("Bonyeza kuweka Admin DP & Icon ya App","Click to set Admin DP & App Icon")}>
+          <button type="button" className="dp-btn" onClick=${openBrandModal} aria-label=${x("Weka Admin DP","Set Admin DP")} title=${x("Bonyeza kuweka Admin DP","Click to set Admin DP")}>
             <div className="auth-mark">${adminDpUrl?html`<img src=${adminDpUrl} alt="Admin DP" referrerPolicy="no-referrer"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
             <span className="dp-cam" aria-hidden="true"><${I} n="photo_camera"/></span>
           </button>
@@ -1667,31 +1645,20 @@ function AdminApp(){
         </div>
 
         ${settings&&html`<form className="panel" onSubmit=${e=>saveSettings(e)}>
-          <div className="panel-h"><h3>${x("Udhibiti wa Jukwaa (Platform Controls)","Platform Controls")}</h3><button type="button" className="btn btn-sec btn-sm" onClick=${openBrandModal}><${I} n="image"/>${x("Badili Admin DP & App Icon","Edit Admin DP & App Icon")}</button></div>
+          <div className="panel-h"><h3>${x("Udhibiti wa Jukwaa (Platform Controls)","Platform Controls")}</h3><button type="button" className="btn btn-sec btn-sm" onClick=${openBrandModal}><${I} n="image"/>${x("Badili Admin DP","Edit Admin DP")}</button></div>
           <div className="form-2">
             <div className="field"><label>${x("Jina la App","App Name")}</label><input value=${settings.appName} onChange=${e=>setSettings({...settings,appName:e.target.value})} maxLength=${60}/></div>
             <div className="field"><label>${x("Kauli mbiu (Tagline)","Tagline")}</label><input value=${settings.tagline} onChange=${e=>setSettings({...settings,tagline:e.target.value})} maxLength=${160}/></div>
           </div>
-          <div className="form-2" style=${{marginBottom:"12px"}}>
+          <div style=${{marginBottom:"12px"}}>
             <div className="brand-row">
-              <div className="brand-prev">${safeMedia(settings.adminDp)?html`<img src=${safeMedia(settings.adminDp)} alt="Admin DP" referrerPolicy="no-referrer"/>`:html`<img src="/pwa-192x192.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
+              <div className="brand-prev">${safeMedia(settings.adminDp)?html`<img src=${safeMedia(settings.adminDp)} alt="Admin DP" referrerPolicy="no-referrer"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
               <div style=${{minWidth:0,flex:1}}>
                 <b style=${{fontSize:"13px"}}>${x("Picha ya Admin (DP)","Admin DP")}</b>
                 <input type="text" style=${{width:"100%",marginTop:"6px",background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"6px 9px",fontSize:"12px",outline:0}} value=${settings.adminDp||""} onChange=${e=>setSettings({...settings,adminDp:e.target.value})} placeholder="Image URL (https://...)"/>
                 <div className="upload-box">
                   <label className="file-lbl"><${I} n="upload"/>${x("Kutoka Device","From Device")}<input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif" onChange=${e=>uploadBrandImage("adminDp",e,true)}/></label>
                   ${settings.adminDp&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setSettings({...settings,adminDp:""})}>${x("Ondoa","Clear")}</button>`}
-                </div>
-              </div>
-            </div>
-            <div className="brand-row">
-              <div className="brand-prev">${safeMedia(settings.appIcon)?html`<img src=${safeMedia(settings.appIcon)} alt="App Icon" referrerPolicy="no-referrer"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv" referrerPolicy="no-referrer"/>`}</div>
-              <div style=${{minWidth:0,flex:1}}>
-                <b style=${{fontSize:"13px"}}>${x("Icon ya App","App Icon")}</b>
-                <input type="text" style=${{width:"100%",marginTop:"6px",background:"var(--bg)",border:"1px solid var(--border)",borderRadius:"8px",padding:"6px 9px",fontSize:"12px",outline:0}} value=${settings.appIcon||""} onChange=${e=>setSettings({...settings,appIcon:e.target.value})} placeholder="Image URL (https://...)"/>
-                <div className="upload-box">
-                  <label className="file-lbl"><${I} n="upload"/>${x("Kutoka Device","From Device")}<input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.avif" onChange=${e=>uploadBrandImage("appIcon",e,true)}/></label>
-                  ${settings.appIcon&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setSettings({...settings,appIcon:""})}>${x("Ondoa","Clear")}</button>`}
                 </div>
               </div>
             </div>
@@ -2115,33 +2082,20 @@ function AdminApp(){
     </div></div>`}
 
     ${brandModal&&html`<div className="veil" onClick=${()=>setBrandModal(null)}><div className="modal" style=${{maxWidth:"480px"}} onClick=${e=>e.stopPropagation()}>
-      <div className="modal-h"><h3>${x("Admin DP & Icon ya App","Admin DP & App Icon")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setBrandModal(null)}>✕</button></div>
+      <div className="modal-h"><h3>${x("Picha ya Admin (Admin DP)","Admin DP")}</h3><button className="btn btn-sec btn-sm" onClick=${()=>setBrandModal(null)}>✕</button></div>
       <form onSubmit=${saveBrandModal}>
         <div className="brand-row" style=${{marginBottom:"12px"}}>
-          <div className="brand-prev">${safeMedia(brandModal.adminDp)?html`<img src=${safeMedia(brandModal.adminDp)} alt="Admin DP"/>`:"KB"}</div>
+          <div className="brand-prev">${safeMedia(brandModal.adminDp)?html`<img src=${safeMedia(brandModal.adminDp)} alt="Admin DP"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv"/>`}</div>
           <div style=${{minWidth:0,flex:1}}>
-            <b style=${{fontSize:"13.5px"}}>${x("Admin DP (Picha ya KB)","Admin DP (Replaces KB)")}</b>
-            <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px",marginTop:"2px"}}>${x("Inaonekana pale kwenye KB juu kushoto","Shown in the KB badge at the top left")}</small>
+            <b style=${{fontSize:"13.5px"}}>${x("Admin DP","Admin DP")}</b>
+            <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px",marginTop:"2px"}}>${x("Inaonekana juu kushoto kwenye Admin Studio","Shown at the top left of Admin Studio")}</small>
             <div className="upload-box">
               <label className="file-lbl"><${I} n="upload"/>${brandBusy?x("Inapakia...","Uploading..."):x("Pakia DP","Upload DP")}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange=${e=>uploadBrandImage("adminDp",e)}/></label>
-              ${brandModal.adminDp&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setBrandModal({...brandModal,adminDp:""})}>${x("Ondoa (Rudisha KB)","Reset to KB")}</button>`}
+              ${brandModal.adminDp&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setBrandModal({...brandModal,adminDp:""})}>${x("Ondoa","Reset")}</button>`}
             </div>
           </div>
         </div>
         <div className="field"><label>${x("Au weka link ya Admin DP (URL)","Or Admin DP Image URL")}</label><input type="text" value=${brandModal.adminDp} onChange=${e=>setBrandModal({...brandModal,adminDp:e.target.value})} placeholder="https://... or /uploads/..."/></div>
-
-        <div className="brand-row" style=${{marginBottom:"12px",marginTop:"14px"}}>
-          <div className="brand-prev">${safeMedia(brandModal.appIcon)?html`<img src=${safeMedia(brandModal.appIcon)} alt="App Icon"/>`:html`<${I} n="tv"/>`}</div>
-          <div style=${{minWidth:0,flex:1}}>
-            <b style=${{fontSize:"13.5px"}}>${x("Icon ya App (App Icon)","App Icon")}</b>
-            <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px",marginTop:"2px"}}>${x("Inabadilisha logo ya Viewer App & favicon ya kivinjari","Updates the Viewer App brand logo & browser tab icon")}</small>
-            <div className="upload-box">
-              <label className="file-lbl"><${I} n="upload"/>${brandBusy?x("Inapakia...","Uploading..."):x("Pakia Icon","Upload Icon")}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange=${e=>uploadBrandImage("appIcon",e)}/></label>
-              ${brandModal.appIcon&&html`<button type="button" className="btn btn-bad btn-sm" onClick=${()=>setBrandModal({...brandModal,appIcon:""})}>${x("Ondoa Icon","Clear Icon")}</button>`}
-            </div>
-          </div>
-        </div>
-        <div className="field"><label>${x("Au weka link ya App Icon (URL)","Or App Icon Image URL")}</label><input type="text" value=${brandModal.appIcon} onChange=${e=>setBrandModal({...brandModal,appIcon:e.target.value})} placeholder="https://... or /uploads/..."/></div>
 
         <div className="actions" style=${{justifyContent:"flex-end",marginTop:"12px"}}>
           <button type="button" className="btn btn-sec" onClick=${()=>setBrandModal(null)}>${x("Ghairi","Cancel")}</button>
@@ -2158,16 +2112,16 @@ function AdminApp(){
         </div>
 
         <div className="sp-sec">
-          <div className="sp-label">${x("Muonekano & DP","Admin DP & App Icon")}</div>
+          <div className="sp-label">${x("Admin DP","Admin DP")}</div>
           <div className="brand-row">
-            <div className="brand-prev">${adminDpUrl?html`<img src=${adminDpUrl} alt="Admin DP"/>`:"KB"}</div>
+            <div className="brand-prev">${adminDpUrl?html`<img src=${adminDpUrl} alt="Admin DP"/>`:html`<img src="/kambo-icon-nobg.png" alt="Kambo Brand Tv"/>`}</div>
             <div style=${{minWidth:0,flex:1}}>
               <b style=${{fontSize:"13px"}}>KAMBO BRAND ADMIN</b>
-              <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px"}}>${appIconUrl?x("App Icon imewekwa","Custom App Icon active"):x("App Icon ya kawaida","Default App Icon")}</small>
+              <small style=${{display:"block",color:"var(--muted)",fontSize:"11.5px"}}>${adminDpUrl?x("Admin DP imewekwa","Custom Admin DP active"):x("Logo rasmi ya app","Official app logo")}</small>
             </div>
           </div>
           <button type="button" className="sp-link" onClick=${()=>{setSidePanel(false);openBrandModal()}}>
-            <span className="sp-link-l"><${I} n="photo_camera"/>${x("Weka Admin DP & Badili App Icon","Set Admin DP & Change App Icon")}</span>
+            <span className="sp-link-l"><${I} n="photo_camera"/>${x("Weka Admin DP","Set Admin DP")}</span>
             <${I} n="chevron_right"/>
           </button>
         </div>

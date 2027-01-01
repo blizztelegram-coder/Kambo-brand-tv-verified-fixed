@@ -1798,7 +1798,7 @@ function AuthPage({p,save,modeInit="login",onAuth,showBack=false,cfg=null,isInst
       if(ex?.code!=="auth/popup-closed-by-user")setErr(ex?.message||x("Imeshindikana kuingia kwa Google.","Google sign-in failed."));
     }finally{setBusy(false)}
   };
-  const appIcon=safeMedia(cfg&&cfg.settings&&cfg.settings.appIcon);
+  const appIcon="";
   const passOk=pass.length>=6,matchOk=pass2.length>0&&pass===pass2;
   return html`<div className="auth-page">
     <div className="auth-bg-wrap" aria-hidden="true">
@@ -2376,7 +2376,7 @@ function App(){
   };
   const fireViewerNotify=async(title,body,url="/#/notifications")=>{
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
-    const icon=safeMedia(cfgRef.current?.settings?.appIcon)||"/pwa-192x192.png";
+    const icon="/pwa-192x192.png";
     try{
       if(navigator.serviceWorker){
         const reg=await navigator.serviceWorker.getRegistration();
@@ -2461,18 +2461,17 @@ function App(){
       try{
         const sObj=d.settings||{};
         const liveName=String(sObj.appName||"Kambo Brand Tv").trim();
-        const liveIcon=String(sObj.appIcon||"").trim();
         if(liveName)document.title=liveName;
         const prevSnapRaw=localStorage.getItem("kambo-brand-snap");
         const prevSnap=prevSnapRaw?JSON.parse(prevSnapRaw):null;
         const updNote=Array.isArray(d.notifications)?d.notifications.find(n=>n&&(n.type==="system"||/app update|sasisha app/i.test(String(n.title||"")))):null;
         const ackId=localStorage.getItem("kambo-update-ack")||"";
         if(!prevSnap){
-          localStorage.setItem("kambo-brand-snap",JSON.stringify({appName:liveName,appIcon:liveIcon}));
-        }else if(prevSnap.appName!==liveName||prevSnap.appIcon!==liveIcon){
-          setBrandUpdate({noteId:updNote?.id||("b-"+liveName),title:updNote?.title||("App Update — "+liveName),message:updNote?.message||(prefs.lang==="sw"?"Admin amesasisha jina au icon ya app. Bonyeza Update kupata muonekano mpya.":"Admin updated the app name or icon. Tap Update to apply."),icon:safeMedia(liveIcon)||"/pwa-192x192.png"});
+          localStorage.setItem("kambo-brand-snap",JSON.stringify({appName:liveName}));
+        }else if(prevSnap.appName!==liveName){
+          setBrandUpdate({noteId:updNote?.id||("b-"+liveName),title:updNote?.title||("App Update — "+liveName),message:updNote?.message||(prefs.lang==="sw"?"Admin amesasisha jina la app. Bonyeza Update kupata muonekano mpya.":"Admin updated the app name. Tap Update to apply."),icon:"/pwa-192x192.png"});
         }else if(updNote&&updNote.id&&updNote.id!==ackId){
-          setBrandUpdate({noteId:updNote.id,title:updNote.title,message:updNote.message,icon:safeMedia(liveIcon)||"/pwa-192x192.png"});
+          setBrandUpdate({noteId:updNote.id,title:updNote.title,message:updNote.message,icon:"/pwa-192x192.png"});
         }
         const latest=Array.isArray(d.notifications)&&d.notifications[0];
         if(latest&&latest.id){
@@ -2535,18 +2534,14 @@ function App(){
   const onLogout=async()=>{const tk=authToken;navStack.length=0;navStack.push("");setAuthUser(null);setAuthToken("");setUnlockedMovies([]);if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser){try{await window.KamboFirebase.signOutGoogle()}catch(e){}}if(tk){try{await fetch("/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tk}})}catch(e){}}};
   const save=c=>setP(old=>{const n={...old,...c};try{localStorage.setItem("kambo-prefs",JSON.stringify(n))}catch(e){}return n});
   useEffect(()=>{document.body.classList.toggle("light",p.theme==="light");document.documentElement.lang=p.lang},[p.theme,p.lang]);
-  const appIcon=safeMedia(cfg&&cfg.settings&&cfg.settings.appIcon)||"/pwa-192x192.png";
+  const appIcon="/pwa-192x192.png";
   useEffect(()=>{
     ["icon","apple-touch-icon"].forEach(rel=>{
       let lnk=document.querySelector(`link[rel='${rel}']`);
-      if(appIcon){
-        if(!lnk){lnk=document.createElement("link");lnk.rel=rel;document.head.appendChild(lnk)}
-        lnk.href=appIcon;
-      }else if(lnk){
-        lnk.href=rel==="apple-touch-icon"?"/apple-touch-icon.png":"/pwa-192x192.png";
-      }
+      if(!lnk){lnk=document.createElement("link");lnk.rel=rel;document.head.appendChild(lnk)}
+      lnk.href=rel==="apple-touch-icon"?"/apple-touch-icon.png":"/pwa-192x192.png";
     });
-  },[appIcon]);
+  },[]);
   useEffect(()=>{if(find&&input.current)input.current.focus()},[find]);
   useEffect(()=>{let last=scrollY;
     const s=()=>{const y=Math.max(scrollY,0);if(Math.abs(y-last)<8)return;setOff(y>last&&y>90);last=y};

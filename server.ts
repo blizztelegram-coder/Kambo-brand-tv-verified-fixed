@@ -2480,17 +2480,14 @@ app.get('/api/admin/settings', requireAdmin, (_req, res) => {
 app.put('/api/admin/settings', requireAdmin, (req, res) => {
   const body = req.body || {};
   const prevName = appSettings.appName;
-  const prevIcon = appSettings.appIcon;
   const nextName = body.appName !== undefined ? safeText(body.appName, 60) || appSettings.appName : appSettings.appName;
-  const nextIcon = body.appIcon !== undefined ? safeMediaUrl(body.appIcon) : appSettings.appIcon;
   const nameChanged = nextName !== prevName;
-  const iconChanged = nextIcon !== prevIcon;
   const skipNotify = body.skipAutoNotify === true;
   appSettings = {
     appName: nextName,
     tagline: body.tagline !== undefined ? safeText(body.tagline, 160) : appSettings.tagline,
     adminDp: body.adminDp !== undefined ? safeMediaUrl(body.adminDp) : appSettings.adminDp,
-    appIcon: nextIcon,
+    appIcon: '',
     announcement: body.announcement !== undefined ? safeText(body.announcement, 400) : appSettings.announcement,
     maintenance: body.maintenance !== undefined ? !!body.maintenance : appSettings.maintenance,
     allowRegistration: body.allowRegistration !== undefined ? !!body.allowRegistration : appSettings.allowRegistration,
@@ -2515,22 +2512,19 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
     privacyText: body.privacyText !== undefined ? safeText(body.privacyText, 8000) : appSettings.privacyText,
     termsText: body.termsText !== undefined ? safeText(body.termsText, 8000) : appSettings.termsText,
     termsOfUseText: body.termsOfUseText !== undefined ? safeText(body.termsOfUseText, 8000) : appSettings.termsOfUseText,
-    brandUpdatedAt: (nameChanged || iconChanged) ? new Date().toISOString() : appSettings.brandUpdatedAt,
+    brandUpdatedAt: nameChanged ? new Date().toISOString() : appSettings.brandUpdatedAt,
   };
-  if ((nameChanged || iconChanged) && !skipNotify) {
-    const what = nameChanged && iconChanged
-      ? 'jina na icon ya app'
-      : nameChanged ? `jina la app kuwa "${nextName}"` : 'icon mpya ya app';
+  if (nameChanged && !skipNotify) {
     notificationsList.unshift({
       id: 'upd-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'),
       title: `App Update — ${nextName}`,
-      message: `Admin amesasisha ${what}. Bonyeza Update / Sasisha ili kupata muonekano mpya.`,
+      message: `Admin amesasisha jina la app kuwa "${nextName}". Bonyeza Update / Sasisha ili kupata muonekano mpya.`,
       type: 'system',
       audience: 'all',
       createdAt: new Date().toISOString(),
     });
   }
-  return res.json({ settings: appSettings, brandChanged: nameChanged || iconChanged });
+  return res.json({ settings: appSettings, brandChanged: nameChanged });
 });
 
 // PWA Manifests, Service Worker & Static Public Assets (Admin & Viewer)
@@ -2580,19 +2574,11 @@ app.get('/sw.js', (_req, res) => {
 });
 app.use(express.static(publicDir));
 
-const pwaIconsList = (customUrl?: string) => {
-  const list: Array<{ src: string; sizes: string; type: string; purpose: string }> = [
-    { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-    { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-    { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-  ];
-  const clean = customUrl ? safeMediaUrl(customUrl) : '';
-  if (clean && !clean.endsWith('.svg')) {
-    const type = clean.endsWith('.webp') ? 'image/webp' : clean.endsWith('.jpg') || clean.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
-    list.unshift({ src: clean, sizes: '512x512', type, purpose: 'any' });
-  }
-  return list;
-};
+const pwaIconsList = () => [
+  { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+  { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+  { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+];
 
 app.get(['/admin-manifest.webmanifest', '/manifest.webmanifest'], (_req, res) => {
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
@@ -2608,7 +2594,7 @@ app.get(['/admin-manifest.webmanifest', '/manifest.webmanifest'], (_req, res) =>
     display: 'standalone',
     theme_color: '#050a17',
     background_color: '#050a17',
-    icons: pwaIconsList(appSettings.adminDp || appSettings.appIcon),
+    icons: pwaIconsList(),
   });
 });
 
@@ -2626,7 +2612,7 @@ app.get('/viewer-manifest.webmanifest', (_req, res) => {
     display: 'standalone',
     theme_color: '#040714',
     background_color: '#040714',
-    icons: pwaIconsList(appSettings.appIcon),
+    icons: pwaIconsList(),
   });
 });
 
