@@ -8,7 +8,15 @@ import https from 'https';
 import dns from 'node:dns/promises';
 import { Readable } from 'node:stream';
 import { GoogleGenAI } from '@google/genai';
-import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  ListObjectsV2Command,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  CompleteMultipartUploadCommand,
+  AbortMultipartUploadCommand,
+} from '@aws-sdk/client-s3';
 import dotenv from 'dotenv';
 import {
   normalizeTzPhone,
@@ -42,6 +50,15 @@ import {
   sanitizeUploadExt,
   verifyFirebaseTokenClaims,
 } from './src/security.ts';
+import {
+  MAX_CHUNKED_UPLOAD_LOCAL_BYTES,
+  MAX_CHUNKED_UPLOAD_R2_BYTES,
+  UPLOAD_CHUNK_BYTES,
+  UPLOAD_SESSION_TTL_MS,
+  planChunkedUpload,
+  sortCompletedMultipartParts,
+  validateChunkPart,
+} from './src/chunkedUpload.ts';
 
 dotenv.config();
 
@@ -71,6 +88,7 @@ const adminAuthLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 12 }
 const paymentLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 const aiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 30 });
 const downloadLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
+const uploadChunkLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 1200 });
 
 // Global hardened security headers on every response
 app.use((req, res, next) => {
@@ -119,7 +137,8 @@ app.use('/api', (req, res, next) => {
   }
 
   const isHealth = req.path === '/health';
-  if (!isHealth && !isWebhook) {
+  const isUploadChunk = req.path === '/admin/upload/chunk';
+  if (!isHealth && !isWebhook && !isUploadChunk) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     if (!apiGeneralLimiter.allow(ip)) {
       return res.status(429).json({ error: 'Too many requests. Please slow down.' });
@@ -258,8 +277,15 @@ function sweepExpiredState(): void {
   paymentLimiter.sweep(now);
   aiLimiter.sweep(now);
   downloadLimiter.sweep(now);
+  uploadChunkLimiter.sweep(now);
   for (const [tk, entry] of downloadTickets.entries()) {
     if (entry.expiresAt <= now) downloadTickets.delete(tk);
+  }
+  for (const [uid, sess] of chunkedUploadSessions.entries()) {
+    if (sess.expiresAt <= now) {
+      chunkedUploadSessions.delete(uid);
+      cleanupChunkedUploadSession(sess).catch(() => {});
+    }
   }
 }
 
@@ -1395,6 +1421,346 @@ app.get('/api/admin/stats', requireAdmin, (_req, res) => {
 });
 
 // Upload Center: binary file upload to Cloudflare R2 (when configured) or local /uploads fallback
+const CHUNK_TMP_DIR = path.resolve(UPLOAD_DIR, '.chunks');
+fs.mkdirSync(CHUNK_TMP_DIR, { recursive: true });
+
+interface ChunkedUploadSession {
+  uploadId: string;
+  adminEmail: string;
+  mode: 'r2' | 'local';
+  ext: string;
+  safeFile: string;
+  totalBytes: number;
+  chunkSize: number;
+  totalParts: number;
+  expiresAt: number;
+  // R2 multipart fields
+  node?: R2NodeConfig;
+  r2Key?: string;
+  s3UploadId?: string;
+  parts: Map<number, string>;
+  // Local fallback fields
+  tempPath?: string;
+  receivedParts: Set<number>;
+}
+
+const chunkedUploadSessions = new Map<string, ChunkedUploadSession>();
+
+function makeR2Client(node: R2NodeConfig): S3Client {
+  return new S3Client({
+    region: 'auto',
+    endpoint: node.endpoint,
+    credentials: {
+      accessKeyId: node.accessKeyId,
+      secretAccessKey: node.secretAccessKey,
+    },
+  });
+}
+
+async function cleanupChunkedUploadSession(sess: ChunkedUploadSession): Promise<void> {
+  if (sess.mode === 'r2' && sess.node && sess.r2Key && sess.s3UploadId) {
+    try {
+      const client = makeR2Client(sess.node);
+      await client.send(
+        new AbortMultipartUploadCommand({
+          Bucket: sess.node.bucket,
+          Key: sess.r2Key,
+          UploadId: sess.s3UploadId,
+        }),
+      );
+    } catch {
+      // ignore already completed/aborted multipart uploads
+    }
+  }
+  if (sess.tempPath && sess.tempPath.startsWith(CHUNK_TMP_DIR + path.sep)) {
+    try {
+      await fs.promises.unlink(sess.tempPath);
+    } catch {
+      // ignore missing file
+    }
+  }
+}
+
+app.post('/api/admin/upload/init', requireAdmin, async (req, res) => {
+  const adminInfo = (req as express.Request & { admin?: { email: string } }).admin;
+  const rawName = safeText(req.body?.filename, 240) || 'video.mp4';
+  const rawContentType = safeText(req.body?.contentType, 120);
+  const totalBytes = Number(req.body?.size);
+  const ext = sanitizeUploadExt(rawName, rawContentType, ALLOWED_UPLOAD_EXT);
+  if (!ext) {
+    return res.status(400).json({ error: 'Unsupported file type. Allowed: mp4, webm, mov, m4v, mkv, jpg, png, webp, gif, avif, vtt.' });
+  }
+
+  const plan = planChunkedUpload(totalBytes, UPLOAD_CHUNK_BYTES);
+  if (!plan) {
+    return res.status(400).json({ error: 'Invalid file size for upload.' });
+  }
+
+  const safeFile = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
+  const uploadId = crypto.randomBytes(16).toString('hex');
+  const r2Nodes = getR2Nodes();
+
+  if (r2Nodes.length > 0) {
+    if (plan.totalBytes > MAX_CHUNKED_UPLOAD_R2_BYTES) {
+      return res.status(413).json({ error: 'Video exceeds the 10 GB maximum upload limit.' });
+    }
+    const usageById: Record<string, { usedBytes: number; error?: string }> = {};
+    if (r2Nodes.length > 1) {
+      await Promise.all(
+        r2Nodes.map(async (node) => {
+          const st = await measureR2BucketUsage(node);
+          usageById[node.id] = { usedBytes: st.usedBytes, error: st.error };
+        }),
+      );
+    }
+    const preferred = selectBestR2Node(r2Nodes, usageById);
+    const attemptOrder = preferred ? [preferred, ...r2Nodes.filter((n) => n.id !== preferred.id)] : r2Nodes;
+    const key = `kambo-uploads/${safeFile}`;
+    let lastErr: unknown = null;
+
+    for (const node of attemptOrder) {
+      try {
+        const client = makeR2Client(node);
+        const created = await client.send(
+          new CreateMultipartUploadCommand({
+            Bucket: node.bucket,
+            Key: key,
+            ContentType: extToMime(ext),
+          }),
+        );
+        if (!created.UploadId) throw new Error('R2 did not return an UploadId.');
+        chunkedUploadSessions.set(uploadId, {
+          uploadId,
+          adminEmail: adminInfo?.email || 'admin',
+          mode: 'r2',
+          ext,
+          safeFile,
+          totalBytes: plan.totalBytes,
+          chunkSize: plan.chunkSize,
+          totalParts: plan.totalParts,
+          expiresAt: Date.now() + UPLOAD_SESSION_TTL_MS,
+          node,
+          r2Key: key,
+          s3UploadId: created.UploadId,
+          parts: new Map(),
+          receivedParts: new Set(),
+        });
+        return res.status(201).json({
+          uploadId,
+          chunkSize: plan.chunkSize,
+          totalParts: plan.totalParts,
+          mode: 'r2',
+          node: node.label,
+        });
+      } catch (err) {
+        lastErr = err;
+        console.error(`R2 multipart init error (${node.label}):`, err);
+      }
+    }
+    if (lastErr) {
+      return res.status(502).json({ error: 'Cloudflare R2 upload init failed on all configured nodes.' });
+    }
+  }
+
+  if (plan.totalBytes > MAX_CHUNKED_UPLOAD_LOCAL_BYTES) {
+    return res.status(413).json({
+      error: 'Local disk fallback supports up to 2 GB per video. Connect Cloudflare R2 for larger files up to 10 GB.',
+    });
+  }
+  const tempPath = path.resolve(CHUNK_TMP_DIR, `${uploadId}.part`);
+  if (!tempPath.startsWith(CHUNK_TMP_DIR + path.sep)) {
+    return res.status(400).json({ error: 'Invalid temporary upload path.' });
+  }
+  try {
+    const handle = await fs.promises.open(tempPath, 'w');
+    await handle.close();
+  } catch {
+    return res.status(500).json({ error: 'Could not prepare server storage for upload.' });
+  }
+
+  chunkedUploadSessions.set(uploadId, {
+    uploadId,
+    adminEmail: adminInfo?.email || 'admin',
+    mode: 'local',
+    ext,
+    safeFile,
+    totalBytes: plan.totalBytes,
+    chunkSize: plan.chunkSize,
+    totalParts: plan.totalParts,
+    expiresAt: Date.now() + UPLOAD_SESSION_TTL_MS,
+    parts: new Map(),
+    tempPath,
+    receivedParts: new Set(),
+  });
+  return res.status(201).json({
+    uploadId,
+    chunkSize: plan.chunkSize,
+    totalParts: plan.totalParts,
+    mode: 'local',
+  });
+});
+
+app.post(
+  '/api/admin/upload/chunk',
+  requireAdmin,
+  express.raw({ type: ['application/octet-stream', 'video/*', 'image/*', 'text/vtt'], limit: '16mb' }),
+  async (req, res) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!uploadChunkLimiter.allow(ip)) {
+      return res.status(429).json({ error: 'Too many chunk uploads per minute.' });
+    }
+    const uploadId = typeof req.query?.uploadId === 'string' ? req.query.uploadId.trim() : '';
+    const partNumber = Number(req.query?.partNumber);
+    if (!/^[a-f0-9]{32}$/i.test(uploadId)) {
+      return res.status(400).json({ error: 'Invalid uploadId.' });
+    }
+    const sess = chunkedUploadSessions.get(uploadId);
+    if (!sess || sess.expiresAt <= Date.now()) {
+      if (sess) {
+        chunkedUploadSessions.delete(uploadId);
+        await cleanupChunkedUploadSession(sess);
+      }
+      return res.status(404).json({ error: 'Upload session expired or not found.' });
+    }
+
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const check = validateChunkPart(partNumber, sess.totalBytes, buf.length, sess.chunkSize);
+    if (!check.ok) {
+      return res.status(400).json({ error: check.error });
+    }
+    sess.expiresAt = Date.now() + UPLOAD_SESSION_TTL_MS;
+
+    if (sess.mode === 'r2' && sess.node && sess.r2Key && sess.s3UploadId) {
+      try {
+        const client = makeR2Client(sess.node);
+        const up = await client.send(
+          new UploadPartCommand({
+            Bucket: sess.node.bucket,
+            Key: sess.r2Key,
+            UploadId: sess.s3UploadId,
+            PartNumber: partNumber,
+            Body: buf,
+          }),
+        );
+        const eTag = String(up.ETag || '').trim();
+        if (!eTag) throw new Error('Missing ETag from R2 part upload.');
+        sess.parts.set(partNumber, eTag);
+        sess.receivedParts.add(partNumber);
+        return res.json({ ok: true, partNumber, totalParts: sess.totalParts });
+      } catch (err) {
+        console.error(`R2 part ${partNumber} upload error (${sess.node.label}):`, err);
+        return res.status(502).json({ error: `Failed uploading part ${partNumber} to Cloudflare R2.` });
+      }
+    }
+
+    if (!sess.tempPath || !sess.tempPath.startsWith(CHUNK_TMP_DIR + path.sep)) {
+      return res.status(500).json({ error: 'Upload temp path invalid.' });
+    }
+    try {
+      const handle = await fs.promises.open(sess.tempPath, 'r+');
+      try {
+        await handle.write(buf, 0, buf.length, check.range.start);
+      } finally {
+        await handle.close();
+      }
+      sess.receivedParts.add(partNumber);
+      return res.json({ ok: true, partNumber, totalParts: sess.totalParts });
+    } catch (err) {
+      console.error(`Local chunk ${partNumber} write error:`, err);
+      return res.status(500).json({ error: `Failed saving part ${partNumber} on server storage.` });
+    }
+  },
+);
+
+app.post('/api/admin/upload/complete', requireAdmin, async (req, res) => {
+  const uploadId = safeText(req.body?.uploadId, 64);
+  if (!/^[a-f0-9]{32}$/i.test(uploadId)) {
+    return res.status(400).json({ error: 'Invalid uploadId.' });
+  }
+  const sess = chunkedUploadSessions.get(uploadId);
+  if (!sess) {
+    return res.status(404).json({ error: 'Upload session not found.' });
+  }
+
+  if (sess.mode === 'r2' && sess.node && sess.r2Key && sess.s3UploadId) {
+    const partList = Array.from(sess.parts.entries()).map(([partNumber, eTag]) => ({ partNumber, eTag }));
+    const sorted = sortCompletedMultipartParts(partList, sess.totalParts);
+    if (!sorted) {
+      return res.status(400).json({
+        error: `Upload incomplete (${sess.parts.size}/${sess.totalParts} parts received).`,
+      });
+    }
+    try {
+      const client = makeR2Client(sess.node);
+      await client.send(
+        new CompleteMultipartUploadCommand({
+          Bucket: sess.node.bucket,
+          Key: sess.r2Key,
+          UploadId: sess.s3UploadId,
+          MultipartUpload: { Parts: sorted },
+        }),
+      );
+      chunkedUploadSessions.delete(uploadId);
+      r2UsageCacheMap.delete(`${sess.node.id}|${sess.node.endpoint}|${sess.node.bucket}`);
+      return res.status(201).json({
+        url: `${sess.node.publicUrl}/${sess.r2Key}`,
+        size: sess.totalBytes,
+        ext: sess.ext,
+        storage: 'r2',
+        node: sess.node.label,
+        bucket: sess.node.bucket,
+      });
+    } catch (err) {
+      console.error(`R2 complete multipart error (${sess.node.label}):`, err);
+      chunkedUploadSessions.delete(uploadId);
+      await cleanupChunkedUploadSession(sess);
+      return res.status(502).json({ error: 'Cloudflare R2 failed finalizing multipart upload.' });
+    }
+  }
+
+  if (sess.receivedParts.size !== sess.totalParts || !sess.tempPath) {
+    return res.status(400).json({
+      error: `Upload incomplete (${sess.receivedParts.size}/${sess.totalParts} parts received).`,
+    });
+  }
+  const dest = path.resolve(UPLOAD_DIR, sess.safeFile);
+  if (!dest.startsWith(UPLOAD_DIR + path.sep) || !sess.tempPath.startsWith(CHUNK_TMP_DIR + path.sep)) {
+    return res.status(400).json({ error: 'Invalid upload destination path.' });
+  }
+  try {
+    const stat = await fs.promises.stat(sess.tempPath);
+    if (stat.size !== sess.totalBytes) {
+      return res.status(400).json({ error: 'Assembled file size mismatch. Please retry upload.' });
+    }
+    await fs.promises.rename(sess.tempPath, dest);
+    chunkedUploadSessions.delete(uploadId);
+    return res.status(201).json({
+      url: '/uploads/' + sess.safeFile,
+      size: sess.totalBytes,
+      ext: sess.ext,
+      storage: 'local',
+    });
+  } catch (err) {
+    console.error('Local complete upload error:', err);
+    chunkedUploadSessions.delete(uploadId);
+    await cleanupChunkedUploadSession(sess);
+    return res.status(500).json({ error: 'Failed finalizing uploaded file on server.' });
+  }
+});
+
+app.post('/api/admin/upload/abort', requireAdmin, async (req, res) => {
+  const uploadId = safeText(req.body?.uploadId, 64);
+  if (!/^[a-f0-9]{32}$/i.test(uploadId)) {
+    return res.status(400).json({ error: 'Invalid uploadId.' });
+  }
+  const sess = chunkedUploadSessions.get(uploadId);
+  if (sess) {
+    chunkedUploadSessions.delete(uploadId);
+    await cleanupChunkedUploadSession(sess);
+  }
+  return res.json({ ok: true });
+});
+
 app.post(
   '/api/admin/upload',
   requireAdmin,
@@ -1428,14 +1794,7 @@ app.post(
       let lastErr: unknown = null;
       for (const node of attemptOrder) {
         try {
-          const client = new S3Client({
-            region: 'auto',
-            endpoint: node.endpoint,
-            credentials: {
-              accessKeyId: node.accessKeyId,
-              secretAccessKey: node.secretAccessKey,
-            },
-          });
+          const client = makeR2Client(node);
           await client.send(new PutObjectCommand({
             Bucket: node.bucket,
             Key: key,
