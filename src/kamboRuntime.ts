@@ -6,6 +6,10 @@ import {
   getEffectiveDuration,
   clampPreviewTime,
   isPreviewExceeded,
+  normalizeVolumeLevel,
+  readCurrentDeviceVolume,
+  computeDownloadProgress,
+  sanitizeDownloadFilename,
 } from './playbackGuards';
 
 class KamboAppBoundary extends React.Component<
@@ -78,5 +82,9 @@ Object.assign(window, {
     getEffectiveDuration,
     clampPreviewTime,
     isPreviewExceeded,
+    normalizeVolumeLevel,
+    readCurrentDeviceVolume,
+    computeDownloadProgress,
+    sanitizeDownloadFilename,
   },
 });

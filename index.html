@@ -284,7 +284,7 @@ input,select{background:#0e172a;border:1px solid #2563eb55;border-radius:14px;pa
 .desc{line-height:1.5;margin:14px 0 4px;color:#ddd5ea}.desc.short{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.more{color:#3b82f6;font-weight:600;padding:4px 0}
 
 .watch h1{font-size:22px;margin:14px 0 8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#0e172a;border-radius:10px;padding:3px 10px;font-size:12px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts button,.acts a{flex:1 1 140px;min-height:44px;background:#0e1a33;border-radius:14px;padding:11px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f8fafc;border:1px solid rgba(59,130,246,.28);transition:transform .12s,filter .15s}.acts button:active,.acts a:active{transform:scale(.98)}.acts [aria-pressed="true"]{background:#2563eb;border-color:#60a5fa}.acts .buy-gold{background:linear-gradient(135deg,#fde047 0%,#f5c542 45%,#d97706 100%);color:#1b1203;border:1px solid #fef08a;box-shadow:0 8px 22px rgba(245,197,66,.34);letter-spacing:.02em}.acts .buy-gold:hover{filter:brightness(1.06)}.acts .buy-gold .material-icons-round{color:#1b1203;font-size:19px}.acts .dl-btn{background:linear-gradient(135deg,#0f2a57,#163b7a);border-color:rgba(96,165,250,.48);color:#e0f2fe}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts button,.acts a{flex:1 1 140px;min-height:44px;background:#0e1a33;border-radius:14px;padding:11px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;color:#f8fafc;border:1px solid rgba(59,130,246,.28);transition:transform .12s,filter .15s}.acts button:active,.acts a:active{transform:scale(.98)}.acts [aria-pressed="true"]{background:#2563eb;border-color:#60a5fa}.acts .buy-gold{background:linear-gradient(135deg,#fde047 0%,#f5c542 45%,#d97706 100%);color:#1b1203;border:1px solid #fef08a;box-shadow:0 8px 22px rgba(245,197,66,.34);letter-spacing:.02em}.acts .buy-gold:hover{filter:brightness(1.06)}.acts .buy-gold .material-icons-round{color:#1b1203;font-size:19px}.acts .dl-btn{position:relative;overflow:hidden;background:linear-gradient(135deg,#22c55e 0%,#16a34a 55%,#15803d 100%);border:1px solid #86efac;color:#fff;box-shadow:0 8px 22px rgba(22,163,74,.34);letter-spacing:.01em}.acts .dl-btn:hover{filter:brightness(1.06)}.acts .dl-btn .material-icons-round{color:#fff;font-size:19px}.acts .dl-btn.busy{background:#0b2a19;border-color:#4ade80}.acts .dl-btn.done{background:linear-gradient(135deg,#16a34a 0%,#15803d 100%);border-color:#bbf7d0}.acts .dl-btn.err{background:linear-gradient(135deg,#991b1b 0%,#7f1d1d 100%);border-color:#fca5a5}.acts .dl-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .18s linear;z-index:0}.acts .dl-fill.indet{width:40%;animation:dlSlide 1.15s ease-in-out infinite}.acts .dl-label{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-variant-numeric:tabular-nums}@keyframes dlSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 footer{margin-top:40px;padding-block:24px;border-top:1px solid #2563eb33;color:#94a3b8;font-size:13px}footer nav{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0}
 @property --bnav-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
 @keyframes bnavBorderMove{to{--bnav-angle:360deg}}
@@ -1088,7 +1088,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
     [volume,setVolume]=useState(100),[muted,setMuted]=useState(false),[bright,setBright]=useState(100),[rate,setRate]=useState(sessionRate),
     [full,setFull]=useState(false),[show,setShow]=useState(true),[poke,setPoke]=useState(0),[busy,setBusy]=useState(!!src),[error,setError]=useState(false),
     [hud,setHud]=useState(null),[drag,setDrag]=useState(null),[menu,setMenu]=useState(false),[toast,setToast]=useState(""),
-    [tube,setTube]=useState(0),[phone,setPhone]=useState(()=>window.AndroidVolume?window.AndroidVolume.get():null),[held,setHeld]=useState(false),[audioTracks,setAudioTracks]=useState([]),[audio,setAudio]=useState(0),[sub,setSub]=useState(""),
+    [tube,setTube]=useState(0),[phone,setPhone]=useState(()=>{try{if(!window.AndroidVolume)return null;const raw=window.AndroidVolume.get();const norm=window.KamboPlayback?.normalizeVolumeLevel?window.KamboPlayback.normalizeVolumeLevel(raw,{unit:"auto"}):Math.round(clamp(Number(raw)||0,0,100));return norm}catch(e){return null}}),[held,setHeld]=useState(false),[audioTracks,setAudioTracks]=useState([]),[audio,setAudio]=useState(0),[sub,setSub]=useState(""),
     [castOpen,setCastOpen]=useState(false),[castReady,setCastReady]=useState(castState.ready),[castStatus,setCastStatus]=useState("idle"),[castDevice,setCastDevice]=useState(""),[castRemoteOk,setCastRemoteOk]=useState(false),[castAirOk,setCastAirOk]=useState(false),
     [buyOpen,setBuyOpen]=useState(false);
   const subsList=Array.isArray(m.subs)?m.subs.filter(s=>s&&s.src):[];
@@ -1152,7 +1152,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   useEffect(()=>{if(src||!playing)return;const i=setInterval(()=>setT(x=>{const y=Math.min(x+.25*rate,limit);watched[m.id]=y;return y}),250);return()=>clearInterval(i)},[src,playing,rate,limit]);
   useEffect(()=>{if(playing&&limit&&t>=limit){if(!unlocked){lockNow();return}pause();setShow(true);emitAct("ended",{title:m.t})}},[t,playing,limit,unlocked]);
   useEffect(()=>{const v=video.current;sessionRate=rate;try{sessionStorage.setItem("kambo-rate",rate)}catch(e){}if(v){v.defaultPlaybackRate=rate;v.playbackRate=rate}},[rate,src]);
-  useEffect(()=>{const v=video.current;if(v){v.muted=muted;v.volume=volume/100}},[volume,muted,src]);
+  useEffect(()=>{if(!userAdjustedVolRef.current)return;const v=video.current;if(v){v.muted=muted;v.volume=volume/100}},[volume,muted,src]);
   useEffect(()=>{if(!playing||!show||menu||castOpen||buyOpen||drag!==null)return;const h=setTimeout(()=>setShow(false),3000);return()=>clearTimeout(h)},[playing,show,poke,menu,castOpen,drag]);
   useEffect(()=>{if(!hud||hud.hold)return;const h=setTimeout(()=>setHud(null),800);return()=>clearTimeout(h)},[hud]);
   useEffect(()=>{if(!toast)return;const h=setTimeout(()=>setToast(""),2800);return()=>clearTimeout(h)},[toast]);
@@ -1221,18 +1221,51 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   const fullscreen=()=>{wake();
     if(full){setFull(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
     setFull(true)};
-  // iPhone ignores video.volume, so say so instead of showing a level that does nothing
-  const canSetVolume=()=>{if(window.AndroidVolume)return true;const v=video.current||document.createElement("video"),old=v.volume;v.volume=old>.5?.3:.7;const ok=v.volume!==old;v.volume=old;return ok};
-  const levelRef=useRef(100),hold=useRef({});
+  // Probe on a detached element so live playback volume is never disturbed
+  const canSetVolume=()=>{if(window.AndroidVolume)return true;const v=document.createElement("video"),old=v.volume;v.volume=old>.5?.3:.7;const ok=v.volume!==old;return ok};
+  const levelRef=useRef(100),hold=useRef({}),userAdjustedVolRef=useRef(false);
+  const readRealVolume=()=>{
+    let androidLevel=null;
+    try{if(window.AndroidVolume&&typeof window.AndroidVolume.get==="function")androidLevel=window.AndroidVolume.get()}catch(e){}
+    const castLevel=castStatus==="connected"&&castPlayer.current?castPlayer.current.volumeLevel:null;
+    const castMuted=castStatus==="connected"&&castPlayer.current?!!castPlayer.current.isMuted:false;
+    const v=video.current;
+    const videoVolume=v&&Number.isFinite(v.volume)?v.volume:null;
+    const videoMuted=v?!!v.muted:undefined;
+    if(window.KamboPlayback?.readCurrentDeviceVolume){
+      return window.KamboPlayback.readCurrentDeviceVolume({androidLevel,castLevel,castMuted,videoVolume,videoMuted,fallback:levelRef.current});
+    }
+    if(androidLevel!==null)return{level:Math.round(clamp(Number(androidLevel)||0,0,100)),source:"android"};
+    if(videoMuted)return{level:0,source:"video"};
+    if(videoVolume!==null)return{level:Math.round(clamp(videoVolume*100,0,100)),source:"video"};
+    return{level:levelRef.current,source:"fallback"};
+  };
+  const syncVolumeFromDevice=()=>{
+    const res=readRealVolume();
+    levelRef.current=res.level;
+    if(res.source==="android"){
+      setPhone(res.level);
+      setMuted(false);
+    }else if(res.source==="cast"||res.source==="video"){
+      setPhone(null);
+      setVolume(res.level);
+      setMuted(res.level===0);
+    }
+    return res.level;
+  };
   levelRef.current=phone??(muted?0:volume);
-  // In the Android app this is the phone's own volume; in a browser it is the video's volume
-  const setLevel=x=>{const n=Math.round(clamp(x,0,100));const prev=levelRef.current;levelRef.current=n;setMuted(false);
-    if(window.AndroidVolume){window.AndroidVolume.set(n);setPhone(n);setVolume(100)}else setVolume(n);
+  // In the Android app this controls device media volume; while casting controls TV volume; in a browser controls video volume
+  const setLevel=x=>{const n=Math.round(clamp(x,0,100));const prev=levelRef.current;userAdjustedVolRef.current=true;levelRef.current=n;setMuted(n===0);
+    if(window.AndroidVolume){try{window.AndroidVolume.set(n)}catch(e){}setPhone(n);setVolume(100)}
+    else if(castStatus==="connected"&&castPlayer.current&&castCtrl.current){try{castPlayer.current.volumeLevel=n/100;castCtrl.current.setVolumeLevel()}catch(e){}setVolume(n)}
+    else{setVolume(n);const v=video.current;if(v){v.muted=n===0;v.volume=n/100}}
     if((n===0&&prev>0)||(n===100&&prev<100))emitAct("volume",{level:n,title:m.t});return n};
   const changeVolume=x=>{if(!canSetVolume()){setHud({type:"note",text:"Use your phone's volume buttons",hold:!!gesture.current});return}
     setHud({type:"Volume",value:setLevel(x),hold:!!gesture.current})};
   const openTube=step=>{if(!canSetVolume()){setToast("Use your phone's volume buttons");return}
-    if(step)setLevel(levelRef.current+step);else if(window.AndroidVolume)setPhone(window.AndroidVolume.get());setHud(null);setTube(x=>x+1)};
+    const cur=syncVolumeFromDevice();
+    if(step)setLevel(cur+step);
+    setHud(null);setTube(x=>x+1)};
   const release=()=>{clearTimeout(hold.current.wait);clearInterval(hold.current.repeat);setHeld(false)};
   const holdButton=step=>({onPointerDown:e=>{if(!e.isPrimary)return;release();e.currentTarget.setPointerCapture(e.pointerId);setHeld(true);openTube(step);
       hold.current.wait=setTimeout(()=>{hold.current.repeat=setInterval(()=>openTube(step),120)},350)},
@@ -1241,14 +1274,16 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
   const finger={onPointerDown:e=>{e.currentTarget.setPointerCapture(e.pointerId);setHeld(true);fill(e)},onPointerMove:e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))fill(e)},
     onPointerUp:release,onPointerCancel:release,onLostPointerCapture:release};
   useEffect(()=>release,[]);
+  useEffect(()=>{syncVolumeFromDevice();const onFocus=()=>syncVolumeFromDevice();const onVis=()=>{if(document.visibilityState==="visible")syncVolumeFromDevice()};addEventListener("focus",onFocus);document.addEventListener("visibilitychange",onVis);return()=>{removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onVis)}},[src,castStatus]);
   useEffect(()=>{if(!tube||held)return;const h=setTimeout(()=>setTube(0),2500);return()=>clearTimeout(h)},[tube,held]);
   // Only some devices pass their volume keys to a web page
   useEffect(()=>{const k=e=>{const step={AudioVolumeUp:10,AudioVolumeDown:-10}[e.key];if(step)openTube(step)};addEventListener("keydown",k);return()=>removeEventListener("keydown",k)});
-  // The Android app calls this with the phone's volume (0-100) when a side button is pressed
-  useEffect(()=>{window.kamboLevel=v=>{setPhone(Math.round(clamp(v,0,100)));setVolume(100);setMuted(false);setHud(null);setTube(x=>x+1)};return()=>{delete window.kamboLevel}},[]);
+  // The Android app calls this with the phone's volume (0-100 or 0-1) when a side button is pressed
+  useEffect(()=>{window.kamboLevel=v=>{const n=window.KamboPlayback?.normalizeVolumeLevel?window.KamboPlayback.normalizeVolumeLevel(v,{unit:"auto"}):Math.round(clamp(Number(v)||0,0,100));if(n===null)return;levelRef.current=n;setPhone(n);setVolume(100);setMuted(n===0);setHud(null);setTube(x=>x+1)};return()=>{delete window.kamboLevel}},[]);
   const down=e=>{if(gesture.current||!e.isPrimary)return;const c=pt(e,e.currentTarget);
+    const curVol=syncVolumeFromDevice();
     e.currentTarget.setPointerCapture(e.pointerId);
-    gesture.current={id:e.pointerId,x:c.x,y:c.y,w:c.w,h:c.h,mode:null,volume:levelRef.current,bright,from:t,to:t}};
+    gesture.current={id:e.pointerId,x:c.x,y:c.y,w:c.w,h:c.h,mode:null,volume:curVol,bright,from:t,to:t}};
   const move=e=>{const g=gesture.current;if(!g||g.id!==e.pointerId)return;
     const c=pt(e,e.currentTarget),dx=c.x-g.x,dy=c.y-g.y;
     if(!g.mode){if(Math.hypot(dx,dy)<12)return;g.mode=Math.abs(dx)>Math.abs(dy)?"seek":g.x<g.w/2?"volume":"bright"}
@@ -1277,7 +1312,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
     onPointerCancel:()=>setDrag(null),
     onKeyDown:e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(d){e.preventDefault();seek(t+d);wake()}}};
 
-  const loaded=e=>{const v=e.target,r=resume.current;setDur(v.duration);setBusy(false);v.playbackRate=rate;
+  const loaded=e=>{const v=e.target,r=resume.current;setDur(v.duration);setBusy(false);v.playbackRate=rate;syncVolumeFromDevice();
     const maxStart=!unlocked?Math.min(previewSec,v.duration||previewSec):v.duration;
     if(r.t)v.currentTime=Math.min(r.t,maxStart);if(r.play&&!(!unlocked&&r.t>=maxStart-0.05))v.play().catch(()=>{});
     setAudioTracks(v.audioTracks?Array.from(v.audioTracks).map((a,i)=>a.label||a.language||"Track "+(i+1)):[])};
@@ -1337,7 +1372,7 @@ function Player({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearer
 
   return html`<div ref=${box} className=${"screen"+(full?" full":"")+(rot?" rot":"")+(visible?"":" idle")}>
     <div className="view" style=${{filter:`brightness(${bright/100})`,background:src?"#000":pic(m,960,540)}}>
-      ${src&&html`<video ref=${video} src=${src} playsInline x-webkit-airplay="allow" preload="metadata" controlsList=${!unlocked?"nodownload":undefined} onContextMenu=${!unlocked?e=>e.preventDefault():undefined} onLoadedMetadata=${loaded} onTimeUpdate=${onTime} onSeeking=${guardVideoSeek} onSeeked=${guardVideoSeek}
+      ${src&&html`<video ref=${video} src=${src} playsInline x-webkit-airplay="allow" preload="metadata" controlsList=${!unlocked?"nodownload":undefined} onContextMenu=${!unlocked?e=>e.preventDefault():undefined} onLoadedMetadata=${loaded} onVolumeChange=${syncVolumeFromDevice} onTimeUpdate=${onTime} onSeeking=${guardVideoSeek} onSeeked=${guardVideoSeek}
         onPlay=${()=>{if(!unlocked&&limit>0&&t>=limit-0.05){lockNow();return}setPlaying(true)}} onPause=${()=>{setPlaying(false);setShow(true)}} onEnded=${()=>{setPlaying(false);setShow(true)}} onWaiting=${()=>setBusy(true)} onPlaying=${()=>setBusy(false)} onCanPlay=${()=>setBusy(false)}
         onError=${()=>{setError(true);setBusy(false);setPlaying(false)}}>${subsList.map(s=>html`<track key=${s.lang} kind="subtitles" label=${s.label} srcLang=${s.lang} src=${s.src}/>`)}</video>`}</div>
     <div className="touch" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}/>
@@ -1421,6 +1456,12 @@ let library=[];
 
 function Details({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBearerToken=null,onPaymentComplete=null}){
   const [saved,setSaved]=useState(library.includes(m.id)),[more,setMore]=useState(false);
+  const [dlState,setDlState]=useState({status:"idle",percent:0,label:"",indeterminate:false});
+  const dlAbortRef=useRef(null),dlTimerRef=useRef(null);
+  useEffect(()=>()=>{
+    if(dlAbortRef.current){try{dlAbortRef.current.abort()}catch(e){}}
+    if(dlTimerRef.current)clearTimeout(dlTimerRef.current);
+  },[m.id]);
   const toggleSave=()=>{const next=!saved;library=saved?library.filter(i=>i!==m.id):[...library,m.id];setSaved(next);emitAct("save",{saved:next,title:m.t});try{localStorage.setItem("kambo-library",JSON.stringify(library))}catch(e){}if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser&&user&&user.uid){window.KamboFirebase.setWatchlistFirestore(user.uid,String(m.id),next).catch(()=>{})}};
   const hasActiveSub=subInfo(user,prefs).active;
   const isMovieBought=Array.isArray(unlockedMovies)&&unlockedMovies.includes(String(m.id));
@@ -1430,16 +1471,87 @@ function Details({m,user,castingEnabled=true,cfg=null,unlockedMovies=[],getBeare
     :{isPaid:Number(m.price)>0||(m.price===undefined&&!!m.premium),unlocked:!(Number(m.price)>0||(m.price===undefined&&!!m.premium))||!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought,canDownload:!(Number(m.price)>0||(m.price===undefined&&!!m.premium))||!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought,showBuyButton:(Number(m.price)>0||(m.price===undefined&&!!m.premium))&&!(!!(user&&(user.role==="full_access"||user.role==="admin"))||hasActiveSub||isMovieBought)};
   const {isPaid,canDownload,showBuyButton}=access;
   const dlSrc=safeMedia(m.src||(m.sources&&Object.values(m.sources)[0])||"");
+  const sw=prefs.lang==="sw";
+  const startInPageDownload=async()=>{
+    if(!canDownload||!dlSrc)return;
+    if(dlState.status==="downloading"){
+      if(dlAbortRef.current){try{dlAbortRef.current.abort()}catch(e){}}
+      dlAbortRef.current=null;
+      setDlState({status:"idle",percent:0,label:"",indeterminate:false});
+      return;
+    }
+    if(dlTimerRef.current)clearTimeout(dlTimerRef.current);
+    const ctrl=new AbortController();
+    dlAbortRef.current=ctrl;
+    setDlState({status:"downloading",percent:0,label:"0%",indeterminate:false});
+    try{
+      const resp=await fetch(dlSrc,{signal:ctrl.signal});
+      if(!resp.ok)throw new Error("HTTP "+resp.status);
+      const total=Number(resp.headers.get("content-length"))||0;
+      let blob;
+      if(resp.body&&typeof resp.body.getReader==="function"){
+        const reader=resp.body.getReader();
+        const chunks=[];
+        let received=0;
+        while(true){
+          const step=await reader.read();
+          if(step.done)break;
+          chunks.push(step.value);
+          received+=step.value.byteLength||step.value.length||0;
+          const prog=pbGuards?.computeDownloadProgress
+            ?pbGuards.computeDownloadProgress(received,total)
+            :{percent:total>0?Math.min(100,Math.round(received/total*100)):null,label:total>0?`${Math.min(100,Math.round(received/total*100))}%`:`${(received/1048576).toFixed(1)} MB`,indeterminate:total<=0};
+          setDlState({status:"downloading",percent:prog.percent??0,label:prog.label,indeterminate:prog.indeterminate});
+        }
+        const mime=resp.headers.get("content-type")||"video/mp4";
+        blob=new Blob(chunks,{type:mime});
+      }else{
+        setDlState({status:"downloading",percent:50,label:"...",indeterminate:true});
+        blob=await resp.blob();
+      }
+      if(ctrl.signal.aborted)return;
+      const fileName=pbGuards?.sanitizeDownloadFilename
+        ?pbGuards.sanitizeDownloadFilename(m.t,dlSrc)
+        :(String(m.t||"video").replace(/[^a-zA-Z0-9._-]+/g,"-")+".mp4");
+      const objUrl=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=objUrl;
+      a.download=fileName;
+      a.style.display="none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>{try{URL.revokeObjectURL(objUrl)}catch(e){}},4000);
+      dlAbortRef.current=null;
+      setDlState({status:"done",percent:100,label:"100%",indeterminate:false});
+      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",percent:0,label:"",indeterminate:false}),3500);
+    }catch(err){
+      dlAbortRef.current=null;
+      if(err&&err.name==="AbortError"){
+        setDlState({status:"idle",percent:0,label:"",indeterminate:false});
+        return;
+      }
+      setDlState({status:"error",percent:0,label:"",indeterminate:false});
+      dlTimerRef.current=setTimeout(()=>setDlState({status:"idle",percent:0,label:"",indeterminate:false}),4000);
+    }
+  };
   const like=m.adult
     ?[...ADULT.filter(x=>x.genre===m.genre),...ADULT.filter(x=>x.genre!==m.genre&&x.type===m.type),...ADULT.filter(x=>x.genre!==m.genre&&x.type!==m.type)].filter(x=>String(x.id)!==String(m.id)).slice(0,8)
     :[...items.filter(x=>x.cat===m.cat),...topTen.filter(x=>x.cat!==m.cat)].filter(x=>String(x.id)!==String(m.id)).slice(0,8);
+  const dlCls="dl-btn"+(dlState.status==="downloading"?" busy":dlState.status==="done"?" done":dlState.status==="error"?" err":"");
   return html`<section className="watch">
     <${Player} m=${m} user=${user} castingEnabled=${castingEnabled} cfg=${cfg} unlockedMovies=${unlockedMovies} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>
-    <h1>${m.t}</h1><div className="chips"><span>${m.cat}</span><span>${m.year}</span><span className="hd">${m.q}</span><span>${m.age||"Not rated"}</span><span>${isPaid?`${Number(m.price||2000).toLocaleString()} ${m.currency||"TZS"}`:(prefs.lang==="sw"?"Bure":"Free")}</span></div>
+    <h1>${m.t}</h1><div className="chips"><span>${m.cat}</span><span>${m.year}</span><span className="hd">${m.q}</span><span>${m.age||"Not rated"}</span><span>${isPaid?`${Number(m.price||2000).toLocaleString()} ${m.currency||"TZS"}`:(sw?"Bure":"Free")}</span></div>
     <div className="acts">
       <button aria-pressed=${saved} onClick=${toggleSave}>${saved?"✓ In Library":"+ Add to Library"}</button>
-      ${showBuyButton&&html`<button type="button" className="buy-gold" onClick=${()=>dispatchEvent(new CustomEvent("kambo-open-buy",{detail:{id:m.id}}))}><${GI} n="shopping_bag"/><span>${prefs.lang==="sw"?"LIPIA SASA":"BUY NOW"}</span></button>`}
-      ${canDownload&&dlSrc&&html`<a className="dl-btn" href=${dlSrc} download=${(String(m.t||"video").replace(/[^a-zA-Z0-9._-]+/g,"-"))+".mp4"} target="_blank" rel="noopener noreferrer"><${GI} n="download"/><span>${prefs.lang==="sw"?"Pakua":"Download"}</span></a>`}
+      ${showBuyButton&&html`<button type="button" className="buy-gold" onClick=${()=>dispatchEvent(new CustomEvent("kambo-open-buy",{detail:{id:m.id}}))}><${GI} n="shopping_bag"/><span>${sw?"LIPIA SASA":"BUY NOW"}</span></button>`}
+      ${canDownload&&dlSrc&&html`<button type="button" className=${dlCls} onClick=${startInPageDownload} aria-live="polite" aria-label=${dlState.status==="downloading"?`${dlState.label} ${sw?"inapakua — bonyeza kusitisha":"downloading — click to cancel"}`:(sw?"Pakua video":"Download video")}>
+        ${dlState.status==="downloading"&&html`<span className=${"dl-fill"+(dlState.indeterminate?" indet":"")} style=${dlState.indeterminate?null:{width:Math.max(4,dlState.percent)+"%"}} aria-hidden="true"/>`}
+        <span className="dl-label">
+          <${GI} n=${dlState.status==="done"?"check_circle":dlState.status==="error"?"error_outline":dlState.status==="downloading"?"downloading":"download"}/>
+          <span>${dlState.status==="downloading"?`${dlState.label} · ${sw?"Inapakua...":"Downloading..."}`:dlState.status==="done"?(sw?"Imepakuliwa (100%)":"Downloaded (100%)"):dlState.status==="error"?(sw?"Jaribu tena":"Retry download"):(sw?"Pakua":"Download")}</span>
+        </span>
+      </button>`}
     </div>
     <p className=${"desc"+(more?"":" short")}>${m.desc||"Placeholder description until real movie content is connected. Add the story of this title here, including its main characters, where it takes place and what is at stake. Longer text stays folded until the viewer asks to read more."}</p>
     <button className="more" aria-expanded=${more} onClick=${()=>setMore(!more)}>${more?"Less":"More"}</button>
