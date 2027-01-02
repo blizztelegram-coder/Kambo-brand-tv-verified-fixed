@@ -38,7 +38,21 @@ import {
 import {
   KEEP_ALIVE_INTERVAL_MS,
   KEEP_ALIVE_REQUEST_TIMEOUT_MS,
+  KEEP_ALIVE_MAX_RESPONSE_BYTES,
+  CRONJOB_SAFE_MAX_BYTES,
+  DEFAULT_KEEP_ALIVE_INTERVAL_MINUTES,
+  buildCronJobPayload,
+  buildHealthPingUrl,
+  formatCronJobStatus,
+  getOriginKey,
+  isBlockedKeepAliveHost,
+  isPrivateIpAddress,
+  normalizeKeepAliveIntervalMinutes,
+  normalizeKeepAliveMethod,
   parseKeepAliveTargets,
+  parseKeepAliveUrlList,
+  type KeepAliveConfig,
+  type KeepAliveMethod,
 } from './src/keepAlive.ts';
 import {
   buildAllowedOrigins,
@@ -2861,6 +2875,17 @@ app.get('/api/download/:ticket', async (req, res) => {
   return res.status(404).json({ error: 'Download source missing.' });
 });
 
+// Ultra-lightweight wake-up endpoint (0 bytes HEAD / 2 bytes GET — ideal for cron-job.org)
+app.head('/ping', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.status(200).end();
+});
+
+app.get('/ping', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.type('text/plain').status(200).send('ok');
+});
+
 // Public Render Health Check (supports GET & HEAD for external uptime monitors)
 app.head('/api/health', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -2877,6 +2902,520 @@ app.get('/api/health', (_req, res) => {
     r2NodeCount: getR2Nodes().length,
     timestamp: new Date().toISOString(),
   });
+});
+
+// ==================== SERVER WAKE-UP BOT (KEEP-ALIVE & CRON-JOB.ORG) ====================
+interface KeepAlivePingResult {
+  url: string;
+  ok: boolean;
+  statusCode: number | null;
+  latencyMs: number;
+  bytes: number;
+  cronSafe: boolean;
+  method: KeepAliveMethod;
+  checkedAt: string;
+  error?: string;
+}
+
+const KEEP_ALIVE_CONFIG_PATH = process.env.KEEP_ALIVE_CONFIG_PATH
+  ? path.resolve(process.env.KEEP_ALIVE_CONFIG_PATH)
+  : path.resolve(process.cwd(), 'data', 'keep-alive-config.json');
+
+const keepAliveLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+const keepAliveStatusMap = new Map<string, KeepAlivePingResult>();
+let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+let keepAliveConfig: KeepAliveConfig = {
+  urls: [],
+  intervalMinutes: DEFAULT_KEEP_ALIVE_INTERVAL_MINUTES,
+  method: 'HEAD',
+  updatedAt: new Date().toISOString(),
+  cronJobsByUrl: {},
+};
+
+function loadKeepAliveConfig(): void {
+  try {
+    if (!fs.existsSync(KEEP_ALIVE_CONFIG_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(KEEP_ALIVE_CONFIG_PATH, 'utf8')) as Partial<KeepAliveConfig>;
+    const parsedUrls = parseKeepAliveUrlList(Array.isArray(raw.urls) ? raw.urls : []);
+    const cronJobsByUrl: Record<string, number> = {};
+    if (raw.cronJobsByUrl && typeof raw.cronJobsByUrl === 'object') {
+      for (const [k, v] of Object.entries(raw.cronJobsByUrl)) {
+        const normUrl = buildHealthPingUrl(k);
+        const idNum = Number(v);
+        if (normUrl && Number.isInteger(idNum) && idNum > 0) {
+          cronJobsByUrl[normUrl] = idNum;
+        }
+      }
+    }
+    keepAliveConfig = {
+      urls: parsedUrls.urls,
+      intervalMinutes: normalizeKeepAliveIntervalMinutes(raw.intervalMinutes),
+      method: normalizeKeepAliveMethod(raw.method),
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+      cronJobsByUrl,
+    };
+  } catch (err) {
+    console.warn('Could not load keep-alive config:', err instanceof Error ? err.message : 'Unknown error');
+  }
+}
+
+function saveKeepAliveConfig(): void {
+  try {
+    const dir = path.dirname(KEEP_ALIVE_CONFIG_PATH);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const tmpPath = `${KEEP_ALIVE_CONFIG_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(keepAliveConfig, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, KEEP_ALIVE_CONFIG_PATH);
+  } catch (err) {
+    console.warn('Could not persist keep-alive config:', err instanceof Error ? err.message : 'Unknown error');
+  }
+}
+
+function getMergedKeepAliveTargets(): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const url of [...parseKeepAliveTargets(process.env), ...keepAliveConfig.urls]) {
+    const norm = buildHealthPingUrl(url);
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
+async function pingRemoteHealthUrl(
+  rawUrl: string,
+  method: KeepAliveMethod = keepAliveConfig.method,
+): Promise<KeepAlivePingResult> {
+  const checkedAt = new Date().toISOString();
+  const safeUrl = buildHealthPingUrl(rawUrl);
+  if (!safeUrl) {
+    return {
+      url: String(rawUrl || '').slice(0, 160),
+      ok: false,
+      statusCode: null,
+      latencyMs: 0,
+      bytes: 0,
+      cronSafe: false,
+      method,
+      checkedAt,
+      error: 'URL si sahihi au inalenga anwani ya ndani (private/localhost).',
+    };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(safeUrl);
+  } catch {
+    return {
+      url: safeUrl,
+      ok: false,
+      statusCode: null,
+      latencyMs: 0,
+      bytes: 0,
+      cronSafe: false,
+      method,
+      checkedAt,
+      error: 'Invalid URL.',
+    };
+  }
+
+  if (isBlockedKeepAliveHost(parsed.hostname)) {
+    return {
+      url: safeUrl,
+      ok: false,
+      statusCode: null,
+      latencyMs: 0,
+      bytes: 0,
+      cronSafe: false,
+      method,
+      checkedAt,
+      error: 'Blocked private or loopback host.',
+    };
+  }
+
+  let resolvedAddress: { address: string; family: number };
+  try {
+    const records = await dns.lookup(parsed.hostname, { all: true });
+    if (!records.length) {
+      throw new Error('Host did not resolve.');
+    }
+    for (const rec of records) {
+      if (!isSafePublicIpAddress(rec.address) || isPrivateIpAddress(rec.address)) {
+        return {
+          url: safeUrl,
+          ok: false,
+          statusCode: null,
+          latencyMs: 0,
+          bytes: 0,
+          cronSafe: false,
+          method,
+          checkedAt,
+          error: 'Blocked private resolved IP address.',
+        };
+      }
+    }
+    resolvedAddress = records[0];
+  } catch {
+    return {
+      url: safeUrl,
+      ok: false,
+      statusCode: null,
+      latencyMs: 0,
+      bytes: 0,
+      cronSafe: false,
+      method,
+      checkedAt,
+      error: 'DNS lookup failed.',
+    };
+  }
+
+  const startedAt = Date.now();
+  return new Promise<KeepAlivePingResult>((resolve) => {
+    const client = parsed.protocol === 'https:' ? https : http;
+    let settled = false;
+    const finish = (result: KeepAlivePingResult) => {
+      if (settled) return;
+      settled = true;
+      keepAliveStatusMap.set(safeUrl, result);
+      resolve(result);
+    };
+
+    const req = client.request(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : parsed.protocol === 'https:' ? 443 : 80,
+        path: `${parsed.pathname}${parsed.search}`,
+        method,
+        timeout: KEEP_ALIVE_REQUEST_TIMEOUT_MS,
+        lookup: (_host, _opts, cb) => {
+          cb(null, resolvedAddress.address, resolvedAddress.family);
+        },
+        headers: {
+          'Cache-Control': 'no-cache',
+          'User-Agent': 'KamboBrandTV-WakeBot/2.0',
+          Accept: 'application/json, text/plain;q=0.8, */*;q=0.1',
+        },
+      },
+      (res) => {
+        const statusCode = res.statusCode ?? null;
+        const headerLen = Number(res.headers['content-length']);
+        let bytes = 0;
+        let truncated = false;
+
+        res.on('data', (chunk: Buffer) => {
+          bytes += chunk.length;
+          if (bytes > KEEP_ALIVE_MAX_RESPONSE_BYTES) {
+            truncated = true;
+            res.destroy();
+          }
+        });
+
+        const done = () => {
+          const effectiveBytes = Number.isFinite(headerLen) && headerLen > bytes ? headerLen : bytes;
+          const ok = statusCode !== null && statusCode >= 200 && statusCode < 400;
+          const cronSafe = effectiveBytes <= CRONJOB_SAFE_MAX_BYTES;
+          finish({
+            url: safeUrl,
+            ok,
+            statusCode,
+            latencyMs: Date.now() - startedAt,
+            bytes: effectiveBytes,
+            cronSafe,
+            method,
+            checkedAt,
+            error: ok
+              ? (truncated && !cronSafe ? 'Response data too big for cron-job.org.' : undefined)
+              : `HTTP ${statusCode ?? 'ERR'}`,
+          });
+        };
+
+        res.on('end', done);
+        res.on('close', done);
+        res.on('error', () => done());
+      },
+    );
+
+    req.on('timeout', () => {
+      req.destroy();
+      finish({
+        url: safeUrl,
+        ok: false,
+        statusCode: null,
+        latencyMs: Date.now() - startedAt,
+        bytes: 0,
+        cronSafe: false,
+        method,
+        checkedAt,
+        error: 'Request timed out (10s).',
+      });
+    });
+
+    req.on('error', (err) => {
+      finish({
+        url: safeUrl,
+        ok: false,
+        statusCode: null,
+        latencyMs: Date.now() - startedAt,
+        bytes: 0,
+        cronSafe: false,
+        method,
+        checkedAt,
+        error: safeText(err?.message || 'Connection failed.', 120),
+      });
+    });
+
+    req.end();
+  });
+}
+
+async function runKeepAliveSweep(): Promise<KeepAlivePingResult[]> {
+  const targets = getMergedKeepAliveTargets();
+  if (!targets.length) return [];
+  return Promise.all(targets.map((url) => pingRemoteHealthUrl(url, keepAliveConfig.method)));
+}
+
+function refreshKeepAliveTimer(): void {
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+  const targets = getMergedKeepAliveTargets();
+  if (!targets.length) return;
+  const intervalMs = Math.max(60_000, normalizeKeepAliveIntervalMinutes(keepAliveConfig.intervalMinutes) * 60_000);
+  keepAliveTimer = setInterval(() => {
+    void runKeepAliveSweep().catch(() => {});
+  }, intervalMs);
+  keepAliveTimer.unref();
+}
+
+interface RemoteCronJob {
+  jobId: number;
+  title?: string;
+  url: string;
+  enabled: boolean;
+  lastStatus: number;
+  lastStatusText: string;
+  lastDuration?: number;
+  lastExecution?: number;
+  nextExecution?: number;
+  requestMethod?: number;
+}
+
+async function fetchCronJobOrgJobs(apiKey: string): Promise<RemoteCronJob[]> {
+  const r = await fetch('https://api.cron-job.org/jobs', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!r.ok) {
+    const errText = await r.text().catch(() => '');
+    throw new Error(`cron-job.org HTTP ${r.status}${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+  }
+  const data = (await r.json().catch(() => ({}))) as { jobs?: Array<Record<string, unknown>> };
+  const list = Array.isArray(data.jobs) ? data.jobs : [];
+  return list
+    .map((j) => {
+      const lastStatus = Number(j.lastStatus ?? 0);
+      return {
+        jobId: Number(j.jobId ?? 0),
+        title: typeof j.title === 'string' ? j.title : '',
+        url: typeof j.url === 'string' ? j.url : '',
+        enabled: Boolean(j.enabled),
+        lastStatus,
+        lastStatusText: formatCronJobStatus(lastStatus),
+        lastDuration: typeof j.lastDuration === 'number' ? j.lastDuration : undefined,
+        lastExecution: typeof j.lastExecution === 'number' ? j.lastExecution : undefined,
+        nextExecution: typeof j.nextExecution === 'number' ? j.nextExecution : undefined,
+        requestMethod: typeof j.requestMethod === 'number' ? j.requestMethod : undefined,
+      };
+    })
+    .filter((j) => j.jobId > 0 && !!j.url);
+}
+
+app.get('/api/admin/keep-alive', requireAdmin, (_req, res) => {
+  const envTargets = parseKeepAliveTargets(process.env);
+  const targets = getMergedKeepAliveTargets();
+  const statuses = targets.map((url) => keepAliveStatusMap.get(url) || null).filter(Boolean);
+  return res.json({
+    ok: true,
+    config: keepAliveConfig,
+    envTargets,
+    targets,
+    statuses,
+    cronJobConfigured: Boolean((process.env.CRONJOB_ORG_API_KEY || '').trim()),
+  });
+});
+
+app.put('/api/admin/keep-alive', requireAdmin, (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!keepAliveLimiter.allow(ip)) {
+    return res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
+  }
+  const rawInput = Array.isArray(req.body?.urls)
+    ? req.body.urls.map((u: unknown) => String(u ?? ''))
+    : typeof req.body?.urlsText === 'string'
+      ? req.body.urlsText
+      : typeof req.body?.urls === 'string'
+        ? req.body.urls
+        : '';
+
+  const { urls, rejected } = parseKeepAliveUrlList(rawInput);
+  const intervalMinutes = normalizeKeepAliveIntervalMinutes(
+    req.body?.intervalMinutes ?? keepAliveConfig.intervalMinutes,
+  );
+  const method = normalizeKeepAliveMethod(req.body?.method ?? keepAliveConfig.method);
+
+  keepAliveConfig = {
+    ...keepAliveConfig,
+    urls,
+    intervalMinutes,
+    method,
+    updatedAt: new Date().toISOString(),
+  };
+  saveKeepAliveConfig();
+  refreshKeepAliveTimer();
+
+  const targets = getMergedKeepAliveTargets();
+  return res.json({
+    ok: true,
+    config: keepAliveConfig,
+    targets,
+    rejected,
+    cronJobConfigured: Boolean((process.env.CRONJOB_ORG_API_KEY || '').trim()),
+  });
+});
+
+app.post('/api/admin/keep-alive/ping', requireAdmin, async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!keepAliveLimiter.allow(ip)) {
+    return res.status(429).json({ error: 'Too many ping requests. Please wait a moment.' });
+  }
+  let targets: string[];
+  if (typeof req.body?.url === 'string' && req.body.url.trim()) {
+    const single = buildHealthPingUrl(req.body.url);
+    if (!single) {
+      return res.status(400).json({ error: 'Invalid or disallowed URL (only public http/https URLs allowed).' });
+    }
+    targets = [single];
+  } else {
+    targets = getMergedKeepAliveTargets();
+  }
+  if (!targets.length) {
+    return res.json({ ok: true, results: [] });
+  }
+  const method = req.body?.method ? normalizeKeepAliveMethod(req.body.method) : keepAliveConfig.method;
+  const results = await Promise.all(targets.map((url) => pingRemoteHealthUrl(url, method)));
+  return res.json({ ok: true, results });
+});
+
+app.get('/api/admin/keep-alive/cron-jobs', requireAdmin, async (_req, res) => {
+  const apiKey = (process.env.CRONJOB_ORG_API_KEY || '').trim();
+  if (!apiKey) {
+    return res.json({ ok: true, configured: false, jobs: [] });
+  }
+  try {
+    const jobs = await fetchCronJobOrgJobs(apiKey);
+    return res.json({ ok: true, configured: true, jobs });
+  } catch (err) {
+    return res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to load cron-job.org jobs.',
+    });
+  }
+});
+
+app.post('/api/admin/keep-alive/cron-sync', requireAdmin, async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!keepAliveLimiter.allow(ip)) {
+    return res.status(429).json({ error: 'Too many sync requests. Please wait a moment.' });
+  }
+  const apiKey = (process.env.CRONJOB_ORG_API_KEY || '').trim();
+  if (!apiKey) {
+    return res.status(400).json({
+      error: 'CRONJOB_ORG_API_KEY haijawekwa kwenye server env / Render Env Variables.',
+    });
+  }
+  const targets = getMergedKeepAliveTargets();
+  if (!targets.length) {
+    return res.status(400).json({ error: 'Weka angalau URL moja ya app kwanza.' });
+  }
+
+  try {
+    const existingJobs = await fetchCronJobOrgJobs(apiKey);
+    const byOrigin = new Map<string, RemoteCronJob>();
+    for (const j of existingJobs) {
+      const originKey = getOriginKey(j.url);
+      if (originKey && !byOrigin.has(originKey)) {
+        byOrigin.set(originKey, j);
+      }
+    }
+
+    const synced: Array<{ url: string; jobId: number; action: 'created' | 'updated'; ok: boolean; error?: string }> = [];
+    for (const url of targets) {
+      const originKey = getOriginKey(url);
+      const savedJobId = keepAliveConfig.cronJobsByUrl[url];
+      const existing =
+        (savedJobId ? existingJobs.find((j) => j.jobId === savedJobId) : undefined) ||
+        (originKey ? byOrigin.get(originKey) : undefined);
+
+      const jobPayload = buildCronJobPayload(url, {
+        title: existing?.title || undefined,
+        intervalMinutes: keepAliveConfig.intervalMinutes,
+        method: keepAliveConfig.method,
+        timezone: typeof req.body?.timezone === 'string' ? safeText(req.body.timezone, 50) || 'UTC' : 'UTC',
+      });
+
+      if (existing) {
+        const patchRes = await fetch(`https://api.cron-job.org/jobs/${existing.jobId}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ job: jobPayload }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (!patchRes.ok) {
+          synced.push({ url, jobId: existing.jobId, action: 'updated', ok: false, error: `HTTP ${patchRes.status}` });
+        } else {
+          keepAliveConfig.cronJobsByUrl[url] = existing.jobId;
+          synced.push({ url, jobId: existing.jobId, action: 'updated', ok: true });
+        }
+      } else {
+        const putRes = await fetch('https://api.cron-job.org/jobs', {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ job: jobPayload }),
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (!putRes.ok) {
+          synced.push({ url, jobId: 0, action: 'created', ok: false, error: `HTTP ${putRes.status}` });
+        } else {
+          const body = (await putRes.json().catch(() => ({}))) as { jobId?: number };
+          const jobId = Number(body.jobId ?? 0);
+          if (jobId > 0) keepAliveConfig.cronJobsByUrl[url] = jobId;
+          synced.push({ url, jobId, action: 'created', ok: true });
+        }
+      }
+    }
+
+    keepAliveConfig.updatedAt = new Date().toISOString();
+    saveKeepAliveConfig();
+    const updatedJobs = await fetchCronJobOrgJobs(apiKey).catch(() => []);
+    return res.json({ ok: true, synced, jobs: updatedJobs, cronJobsByUrl: keepAliveConfig.cronJobsByUrl });
+  } catch (err) {
+    return res.status(502).json({
+      error: err instanceof Error ? err.message : 'cron-job.org sync failed.',
+    });
+  }
 });
 
 // App Health Center
@@ -2954,6 +3493,7 @@ app.get('/api/admin/health', requireAdmin, async (_req, res) => {
       adminPath: '/' + SECRET_ADMIN_PATH,
       geminiAiKey: !!process.env.GEMINI_API_KEY,
       harakaPayConfigured: !!process.env.HARAKAPAY_API_KEY,
+      cronJobConfigured: Boolean((process.env.CRONJOB_ORG_API_KEY || '').trim()),
       adminAuthLocked: !isAdminOpenPreview(),
       r2Storage: r2Nodes.length > 0,
       r2NodeCount: r2Nodes.length,
@@ -3326,38 +3866,8 @@ async function startServer() {
 
   app.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`KAMBO BRAND TV Viewer running on http://localhost:${PORT} (Admin: /${SECRET_ADMIN_PATH})`);
-
-    const keepAliveTargets = parseKeepAliveTargets(process.env);
-    if (keepAliveTargets.length > 0) {
-      const pingKeepAliveTargets = () => {
-        for (const url of keepAliveTargets) {
-          try {
-            const client = url.startsWith('https') ? https : http;
-            const req = client.get(
-              url,
-              {
-                timeout: KEEP_ALIVE_REQUEST_TIMEOUT_MS,
-                headers: {
-                  'Cache-Control': 'no-cache',
-                  'User-Agent': 'KamboBrandTV-KeepAlive/1.0',
-                },
-              },
-              (res) => {
-                res.resume();
-              },
-            );
-            req.on('timeout', () => {
-              req.destroy();
-            });
-            req.on('error', () => {});
-          } catch {
-            // Silent retry on next 1-minute tick
-          }
-        }
-      };
-
-      setInterval(pingKeepAliveTargets, KEEP_ALIVE_INTERVAL_MS).unref();
-    }
+    loadKeepAliveConfig();
+    refreshKeepAliveTimer();
   });
 }
 

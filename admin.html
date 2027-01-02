@@ -762,6 +762,10 @@ function AdminApp(){
   const [planModal,setPlanModal]=useState(null),[adModal,setAdModal]=useState(null),[socialModal,setSocialModal]=useState(null),[socAutoBg,setSocAutoBg]=useState(true),[socUploadBusy,setSocUploadBusy]=useState(false),[anSubTab,setAnSubTab]=useState("ads"),[pingMs,setPingMs]=useState(null);
   const [noteForm,setNoteForm]=useState({title:"",message:"",type:"release",audience:"all",pinAnnouncement:true});
   const [brandModal,setBrandModal]=useState(null),[brandBusy,setBrandBusy]=useState(false);
+  const [kaUrlsText,setKaUrlsText]=useState(""),[kaInterval,setKaInterval]=useState(5),[kaMethod,setKaMethod]=useState("HEAD");
+  const [kaTargets,setKaTargets]=useState([]),[kaEnvTargets,setKaEnvTargets]=useState([]),[kaStatuses,setKaStatuses]=useState([]);
+  const [kaCronConfigured,setKaCronConfigured]=useState(false),[kaCronJobs,setKaCronJobs]=useState([]),[kaCronMap,setKaCronMap]=useState({});
+  const [kaBusy,setKaBusy]=useState(false),[kaLoaded,setKaLoaded]=useState(false),[kaNotice,setKaNotice]=useState(null);
   const [toast,setToast]=useState(""),[busy,setBusy]=useState(false),[nowMs,setNowMs]=useState(()=>Date.now());
   const [notifPerm,setNotifPerm]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
   const [installPrompt,setInstallPrompt]=useState(null);
@@ -1105,7 +1109,83 @@ function AdminApp(){
     finally{setBusy(false)}
   },[token,openPreview,fbAdmin,api]);
 
+  const loadKeepAlive=useCallback(async()=>{
+    if(!token&&!openPreview&&!fbAdmin)return;
+    try{
+      const d=await api("/api/admin/keep-alive");
+      if(d&&d.ok){
+        setKaUrlsText((d.config?.urls||[]).join("\n"));
+        setKaInterval(Number(d.config?.intervalMinutes)||5);
+        setKaMethod(d.config?.method==="GET"?"GET":"HEAD");
+        setKaTargets(d.targets||[]);
+        setKaEnvTargets(d.envTargets||[]);
+        setKaStatuses(d.statuses||[]);
+        setKaCronConfigured(Boolean(d.cronJobConfigured));
+        setKaCronMap(d.config?.cronJobsByUrl||{});
+        setKaLoaded(true);
+        if(d.cronJobConfigured){
+          api("/api/admin/keep-alive/cron-jobs").then(cj=>{if(cj&&Array.isArray(cj.jobs))setKaCronJobs(cj.jobs)}).catch(()=>{});
+        }else{
+          setKaCronJobs([]);
+        }
+      }
+    }catch(_e){}
+  },[token,openPreview,fbAdmin,api]);
+
+  const saveKeepAlive=async()=>{
+    setKaBusy(true);setKaNotice(null);
+    try{
+      const d=await api("/api/admin/keep-alive",{method:"PUT",body:JSON.stringify({urlsText:kaUrlsText,intervalMinutes:Number(kaInterval),method:kaMethod})});
+      setKaUrlsText((d.config?.urls||[]).join("\n"));
+      setKaTargets(d.targets||[]);
+      setKaCronConfigured(Boolean(d.cronJobConfigured));
+      const rej=Array.isArray(d.rejected)&&d.rejected.length?` · ${x("Zimekataliwa","Rejected")}: ${d.rejected.join(", ")}`:"";
+      setKaNotice({ok:true,text:x(`URL ${(d.targets||[]).length} zimehifadhiwa na kuwashwa!${rej}`,`Saved ${(d.targets||[]).length} target URL(s)!${rej}`)});
+      say(x("Wake-Up Bot imehifadhiwa!","Wake-Up Bot saved!"));
+    }catch(e){
+      setKaNotice({ok:false,text:e.message||x("Imeshindwa kuhifadhi.","Failed to save.")});
+    }finally{setKaBusy(false)}
+  };
+
+  const pingAllKeepAlive=async()=>{
+    setKaBusy(true);setKaNotice(null);
+    try{
+      const d=await api("/api/admin/keep-alive/ping",{method:"POST",body:JSON.stringify({method:kaMethod})});
+      const res=Array.isArray(d.results)?d.results:[];
+      setKaStatuses(res);
+      const okCount=res.filter(r=>r.ok&&r.cronSafe).length;
+      setKaNotice({ok:okCount===res.length,text:res.length?x(`Matokeo: ${okCount}/${res.length} zimejibu salama kwa cron-job.org.`,`Result: ${okCount}/${res.length} responded safely for cron-job.org.`):x("Hakuna URL iliyowekwa bado.","No target URLs configured yet.")});
+    }catch(e){
+      setKaNotice({ok:false,text:e.message||x("Imeshindwa kupima.","Ping test failed.")});
+    }finally{setKaBusy(false)}
+  };
+
+  const syncCronJobOrg=async()=>{
+    setKaBusy(true);setKaNotice(null);
+    try{
+      const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+      const d=await api("/api/admin/keep-alive/cron-sync",{method:"POST",body:JSON.stringify({timezone:tz})});
+      if(Array.isArray(d.jobs))setKaCronJobs(d.jobs);
+      if(d.cronJobsByUrl)setKaCronMap(d.cronJobsByUrl);
+      const synced=Array.isArray(d.synced)?d.synced:[];
+      const okCount=synced.filter(s=>s.ok).length;
+      setKaNotice({ok:okCount===synced.length,text:x(`cron-job.org imesawazishwa: ${okCount}/${synced.length} jobs ziko hewani.`,`Synced with cron-job.org: ${okCount}/${synced.length} job(s) active.`)});
+      say(x("Imesawazishwa na cron-job.org!","Synced with cron-job.org!"));
+    }catch(e){
+      setKaNotice({ok:false,text:e.message||x("Imeshindwa kusawazisha na cron-job.org.","Failed to sync with cron-job.org.")});
+    }finally{setKaBusy(false)}
+  };
+
+  const copyWakeUrl=async u=>{
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(u);
+      else{const ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+      say(x("Link imenakiliwa!","URL copied!"));
+    }catch(_e){say(u)}
+  };
+
   useEffect(()=>{if(token||openPreview||fbAdmin)loadAll()},[token,openPreview,fbAdmin,loadAll]);
+  useEffect(()=>{if((token||openPreview||fbAdmin)&&tab==="health")loadKeepAlive()},[token,openPreview,fbAdmin,tab,loadKeepAlive]);
   useEffect(()=>{
     if(!token&&!openPreview&&!fbAdmin)return;
     const onFocus=()=>{if(!document.hidden)loadAll()};
@@ -1908,6 +1988,7 @@ function AdminApp(){
               ["Firebase Firestore",!!health.services.firebaseFirestore],
               [`Cloudflare R2 Storage${(health.services.r2NodeCount||0)>1?` (${health.services.r2NodeCount} Nodes)`:""}`,!!health.services.r2Storage],
               ["HarakaPay Payment Gateway",!!health.services.harakaPayConfigured],
+              ["cron-job.org Wake-Up API",!!(health.services.cronJobConfigured||kaCronConfigured)],
               ["Express API Server",health.services.expressApi],
               ["Viewer App (/)",health.services.viewerRoute],
               ["Admin Studio ("+(health.services.adminPath||"Secret URL")+")",health.services.adminRoute],
@@ -1921,6 +2002,73 @@ function AdminApp(){
             <div className="svc-row"><b>${x("Zenye Link / Faili Halisi","Ready Stream Links")}</b><span className="st ok">${health.catalogHealth.readyVideos}</span></div>
             <div className="svc-row"><b>${x("Bila Link ya Video (Demo)","Missing Video Source")}</b><span className=${"st "+(health.catalogHealth.missingVideoCount?"warn":"ok")}>${health.catalogHealth.missingVideoCount}</span></div>
             <div className="svc-row"><b>${x("Video za 18+ Page","18+ Page Items")}</b><span className="st pink">${health.catalogHealth.adultCount}</span></div>
+          </div>
+        </div>
+
+        <div className="panel" style=${{marginTop:"14px"}}>
+          <div className="panel-h">
+            <div>
+              <h3 style=${{margin:0}}>${x("Bot ya Kuamsha Server (cron-job.org)","Server Wake-Up Bot (cron-job.org)")}</h3>
+              <div style=${{fontSize:"12px",color:"var(--muted)",marginTop:"3px"}}>${x("Bandika link za apps zako hapa chini (moja kwa kila mstari). Bot itazigeuza kiotomatiki kwenda /api/health ili cron-job.org isirudishe tena 'Response data too big'.","Paste your app URLs below (one per line). They auto-convert to /api/health so cron-job.org never fails with 'Response data too big'.")}</div>
+            </div>
+            <span className=${"st "+(kaCronConfigured?"ok":"warn")}>${kaCronConfigured?x("cron-job.org Imeunganishwa","cron-job.org Connected"):x("Njia ya Mwongozo (Nakili URL)","Manual Copy Ready")}</span>
+          </div>
+
+          <div style=${{display:"grid",gap:"10px",marginTop:"10px"}}>
+            <label className="field" style=${{margin:0}}>
+              <span>${x("URL za Apps (moja kwa mstari)","App URLs (one per line)")}</span>
+              <textarea rows="3" placeholder=${"https://kambo-brand-tv-bhcq.onrender.com\nhttps://my-other-app.onrender.com"} value=${kaUrlsText} onInput=${e=>setKaUrlsText(e.target.value)} style=${{width:"100%",resize:"vertical",fontFamily:"ui-monospace,SFMono-Regular,Menlo,monospace",fontSize:"12.5px"}}/>
+            </label>
+            <div style=${{display:"flex",gap:"10px",flexWrap:"wrap",alignItems:"flex-end"}}>
+              <label className="field" style=${{margin:0,minWidth:"150px"}}>
+                <span>${x("Muda wa Kushtua","Ping Interval")}</span>
+                <select value=${String(kaInterval)} onChange=${e=>setKaInterval(Number(e.target.value))}>
+                  <option value="1">${x("Kila dakika 1","Every 1 min")}</option>
+                  <option value="5">${x("Kila dakika 5 (Inapendekezwa)","Every 5 min (Recommended)")}</option>
+                  <option value="10">${x("Kila dakika 10","Every 10 min")}</option>
+                  <option value="12">${x("Kila dakika 12","Every 12 min")}</option>
+                  <option value="15">${x("Kila dakika 15","Every 15 min")}</option>
+                  <option value="30">${x("Kila dakika 30","Every 30 min")}</option>
+                </select>
+              </label>
+              <label className="field" style=${{margin:0,minWidth:"175px"}}>
+                <span>${x("Njia ya HTTP","HTTP Method")}</span>
+                <select value=${kaMethod} onChange=${e=>setKaMethod(e.target.value)}>
+                  <option value="HEAD">${x("HEAD (0 bytes — Bora)","HEAD (0 bytes — Best)")}</option>
+                  <option value="GET">${x("GET (JSON ndogo ~150B)","GET (Tiny JSON ~150B)")}</option>
+                </select>
+              </label>
+              <div className="actions" style=${{marginLeft:"auto"}}>
+                <button type="button" className="btn btn-pri btn-sm" disabled=${kaBusy} onClick=${saveKeepAlive}><${I} n="save"/>${x("Hifadhi URL","Save URLs")}</button>
+                <button type="button" className="btn btn-sec btn-sm" disabled=${kaBusy} onClick=${pingAllKeepAlive}><${I} n="bolt"/>${x("Shtua & Pima Sasa","Wake / Test Now")}</button>
+                <button type="button" className="btn btn-ok btn-sm" disabled=${kaBusy||!kaCronConfigured} onClick=${syncCronJobOrg}><${I} n="sync"/>${x("Sync cron-job.org","Sync cron-job.org")}</button>
+              </div>
+            </div>
+
+            ${!kaCronConfigured&&html`<div style=${{padding:"9px 12px",borderRadius:"10px",background:"rgba(245,158,11,.1)",border:"1px solid rgba(245,158,11,.32)",fontSize:"12px",color:"#fde68a"}}>
+              ${x("Kwa auto-sync moja kwa moja na akaunti yako ya cron-job.org, weka variable ya CRONJOB_ORG_API_KEY kwenye Render Environment Variables (au Settings -> Secrets). Bila hiyo, nakili URL ya /api/health hapa chini na uiweke kwenye cron-job.org moja kwa moja.","To auto-sync directly with cron-job.org, add CRONJOB_ORG_API_KEY in Render Environment Variables (or Settings -> Secrets). Until then, copy the /api/health URL below into your cron-job.org job.")}
+            </div>`}
+
+            ${kaNotice&&html`<div style=${{padding:"9px 12px",borderRadius:"10px",background:kaNotice.ok?"rgba(16,185,129,.12)":"rgba(239,68,68,.12)",border:"1px solid "+(kaNotice.ok?"rgba(16,185,129,.35)":"rgba(239,68,68,.35)"),fontSize:"12.5px",color:kaNotice.ok?"#6ee7b7":"#fca5a5"}}>${kaNotice.text}</div>`}
+
+            ${kaTargets.length>0?html`<div className="tbl-wrap">
+              <table>
+                <thead><tr><th>${x("URL Salama ya Wake-Up (/api/health)","Safe Wake-Up URL (/api/health)")}</th><th>${x("Hali ya Mwisho","Last Ping")}</th><th>${x("Ukubwa & Kasi","Size & Latency")}</th><th>cron-job.org</th><th>${x("Hatua","Copy")}</th></tr></thead>
+                <tbody>${kaTargets.map(u=>{
+                  const st=kaStatuses.find(s=>s.url===u);
+                  const jobId=kaCronMap[u];
+                  const rJob=kaCronJobs.find(j=>j.jobId===jobId||j.url===u);
+                  const fromEnv=kaEnvTargets.includes(u)&&!kaUrlsText.includes(u.replace(/\/api\/health$/i,""));
+                  return html`<tr key=${u}>
+                    <td><div style=${{fontFamily:"ui-monospace,SFMono-Regular,Menlo,monospace",fontSize:"12px",wordBreak:"break-all"}}>${u}</div>${fromEnv&&html`<small style=${{color:"var(--muted)"}}>env</small>`}</td>
+                    <td>${st?html`<span className=${"st "+(st.ok&&st.cronSafe?"ok":"bad")}>${st.ok?`OK ${st.statusCode||""}`:(st.error||"Failed")}</span>`:html`<span className="st muted">${x("Haijapimwa","Not tested")}</span>`}</td>
+                    <td>${st?html`<span className="meta-inline">${st.bytes} B · ${st.latencyMs}ms ${st.cronSafe?html`<b style=${{color:"#34d399"}}>✓</b>`:html`<b style=${{color:"#f87171"}}>!</b>`}</span>`:html`<span className="meta-inline">—</span>`}</td>
+                    <td>${rJob?html`<span className=${"st "+(rJob.enabled&&rJob.lastStatus<=1?"ok":"warn")}>#${rJob.jobId} · ${rJob.enabled?rJob.lastStatusText:x("Imezimwa","Disabled")}</span>`:jobId?html`<span className="st accent">#${jobId}</span>`:html`<span className="meta-inline">—</span>`}</td>
+                    <td><button type="button" className="btn btn-sec btn-sm" onClick=${()=>copyWakeUrl(u)}><${I} n="content_copy"/>${x("Nakili","Copy")}</button></td>
+                  </tr>`;
+                })}</tbody>
+              </table>
+            </div>`:html`<p className="empty" style=${{margin:"6px 0"}}>${kaLoaded?x("Hakuna URL iliyohifadhiwa bado. Bandika link kama https://kambo-brand-tv-bhcq.onrender.com hapo juu.","No wake-up URLs saved yet. Paste a URL like https://kambo-brand-tv-bhcq.onrender.com above."):x("Inapakia...","Loading...")}</p>`}
           </div>
         </div>
       </div>`}
