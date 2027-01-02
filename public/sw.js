@@ -1,10 +1,19 @@
-const CACHE_NAME = 'kambo-pwa-v5';
+const CACHE_NAME = 'kambo-pwa-v6';
+const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(['/pwa-192x192.png', '/pwa-512x512.png', '/apple-touch-icon.png', '/kambo-logo-full.jpg', '/icon.svg']).catch(() => {})
+      cache.addAll([
+        OFFLINE_URL,
+        '/kambo-icon-nobg.png',
+        '/pwa-192x192.png',
+        '/pwa-512x512.png',
+        '/apple-touch-icon.png',
+        '/kambo-logo-full.jpg',
+        '/icon.svg',
+      ]).catch(() => {})
     )
   );
 });
@@ -22,9 +31,28 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/') || url.pathname.startsWith('/admin') || url.pathname.includes('k9x7m2p4zb') || url.pathname.includes('admin')) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname.startsWith('/ping') ||
+    url.pathname.startsWith('/admin') ||
+    url.pathname.includes('k9x7m2p4zb') ||
+    url.pathname.includes('admin')
+  ) {
+    return;
+  }
+
+  const isNav = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   event.respondWith(
-    fetch(req).catch(() => caches.match(req))
+    fetch(req).catch(async () => {
+      const cached = await caches.match(req);
+      if (cached) return cached;
+      if (isNav) {
+        const offlinePage = await caches.match(OFFLINE_URL);
+        if (offlinePage) return offlinePage;
+      }
+      return Response.error();
+    })
   );
 });
 

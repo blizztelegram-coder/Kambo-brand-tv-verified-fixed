@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040714">
+<title>Kambo Brand TV — Hakuna Mtandao</title>
+<style>
+  :root {
+    --bg: #040714;
+    --surface: #0a142a;
+    --surface-soft: rgba(12, 24, 52, 0.72);
+    --line: rgba(148, 163, 184, 0.16);
+    --line-strong: rgba(96, 165, 250, 0.28);
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-light: #60a5fa;
+    --ok: #10b981;
+    --text: #f0f6ff;
+    --muted: #94a3b8;
+    --dim: #64748b;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+    background:
+      radial-gradient(640px 380px at 50% 0%, rgba(37, 99, 235, 0.20), transparent 72%),
+      radial-gradient(520px 320px at 50% 100%, rgba(29, 78, 216, 0.10), transparent 70%),
+      var(--bg);
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+  }
+
+  .brand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    object-fit: cover;
+    display: block;
+    background: #000;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+
+  .brand-fallback {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #1e40af);
+    display: none;
+    place-items: center;
+    flex: none;
+  }
+
+  .brand b { color: var(--accent-light); font-weight: 800; }
+
+  .lang-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+  }
+
+  .lang-seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    min-height: 32px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .lang-seg button[aria-pressed="true"] {
+    background: rgba(37, 99, 235, 0.28);
+    color: var(--text);
+  }
+
+  .lang-seg button:focus-visible,
+  .btn:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
+  }
+
+  .stage {
+    flex: 1;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 20px 24px calc(36px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .signal-wrap {
+    width: 108px;
+    height: 108px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .signal-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(96, 165, 250, 0.18);
+    animation: pulseRing 2.8s ease-out infinite;
+  }
+
+  .is-online .signal-ring {
+    border-color: rgba(16, 185, 129, 0.32);
+  }
+
+  .signal-svg {
+    width: 72px;
+    height: 72px;
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.84); opacity: 0.7; }
+    100% { transform: scale(1.18); opacity: 0; }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .status-line {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-light);
+    letter-spacing: 0.02em;
+    margin: 0 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .is-online .status-line {
+    color: #34d399;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    flex: none;
+  }
+
+  .is-online .status-dot {
+    background: var(--ok);
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.75rem, 5vw, 2.35rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  .lead {
+    margin: 0 0 28px;
+    max-width: 44ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .btn {
+    min-height: 48px;
+    padding: 0 26px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.14s ease, opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.72; cursor: wait; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.34);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(148, 163, 184, 0.32);
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    display: none;
+  }
+
+  .is-checking .spinner { display: inline-block; }
+  .is-checking .retry-icon { display: none; }
+
+  .feedback {
+    min-height: 22px;
+    margin: 14px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .feedback.is-error { color: #fca5a5; }
+  .feedback.is-ok { color: #6ee7b7; }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--line);
+    margin: 34px 0 22px;
+  }
+
+  .tips-head {
+    width: 100%;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 14px;
+  }
+
+  .tips {
+    width: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    display: grid;
+    gap: 12px;
+  }
+
+  .tips li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: start;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .tips .num {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-light);
+    font-variant-numeric: tabular-nums;
+    padding-top: 2px;
+  }
+
+  footer {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  @media (max-width: 480px) {
+    .actions { flex-direction: column; }
+    .btn { width: 100%; }
+    .stage { padding: 12px 20px 28px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signal-ring, .spinner { animation: none; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <img src="/pwa-192x192.png" alt="Kambo Brand TV" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+      <span class="brand-fallback" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </span>
+      <span>Kambo Brand <b>TV</b></span>
+    </a>
+    <div class="lang-seg" role="group" aria-label="Language">
+      <button type="button" id="langSw" aria-pressed="true">SW</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" role="alert" aria-live="polite">
+    <div class="signal-wrap" aria-hidden="true">
+      <span class="signal-ring"></span>
+      <svg class="signal-svg" viewBox="0 0 72 72" fill="none">
+        <path id="arcOuter" d="M12 26C25.2 12.8 46.8 12.8 60 26" stroke="#334155" stroke-width="3.6" stroke-linecap="round"/>
+        <path id="arcMid" d="M20.5 35.5C29.1 26.9 42.9 26.9 51.5 35.5" stroke="#60a5fa" stroke-width="3.6" stroke-linecap="round" stroke-opacity="0.72"/>
+        <path id="arcInner" d="M29 44.5C32.9 40.6 39.1 40.6 43 44.5" stroke="#60a5fa" stroke-width="3.6" stroke-linecap="round"/>
+        <circle id="arcDot" cx="36" cy="53" r="3.6" fill="#60a5fa"/>
+        <line id="slashLine" x1="16" y1="16" x2="56" y2="56" stroke="#040714" stroke-width="7.5" stroke-linecap="round"/>
+        <line id="slashAccent" x1="16" y1="16" x2="56" y2="56" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <p class="status-line">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="statusText">Hakuna muunganisho</span>
+      <span aria-hidden="true">·</span>
+      <span id="statusSub">Offline</span>
+    </p>
+
+    <h1 id="heading">Mtandao haupatikani</h1>
+    <p class="lead" id="lead">Imeshindikana kufikia server ya Kambo Brand TV. Kagua Wi-Fi au data ya simu yako kisha ujaribu tena.</p>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="retryBtn">
+        <span class="spinner" aria-hidden="true"></span>
+        <svg class="retry-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <span id="retryLabel">Jaribu tena</span>
+      </button>
+      <a class="btn btn-ghost" href="/" id="homeBtn">Rudi Mwanzo</a>
+    </div>
+
+    <p class="feedback" id="feedback"></p>
+
+    <div class="divider"></div>
+    <p class="tips-head" id="tipsHead">Mambo ya kukagua</p>
+    <ol class="tips">
+      <li><span class="num">01.</span><span id="tip1">Hakikisha Wi-Fi au data ya simu imewashwa na ina bando.</span></li>
+      <li><span class="num">02.</span><span id="tip2">Washa na uzime Airplane Mode ili kuweka upya mtandao.</span></li>
+      <li><span class="num">03.</span><span id="tip3">Kama mtandao upo, server inaweza kuwa inawaka — subiri sekunde chache kisha ubonyeze Jaribu tena.</span></li>
+    </ol>
+  </main>
+
+  <footer id="footerNote">Kambo Brand TV · Itajirudisha kiotomatiki mtandao ukirudi.</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var COPY = {
+        sw: {
+          title: 'Kambo Brand TV — Hakuna Mtandao',
+          status: 'Hakuna muunganisho',
+          statusSub: 'Offline',
+          onlineStatus: 'Muunganisho umerudi',
+          onlineSub: 'Online',
+          heading: 'Mtandao haupatikani',
+          onlineHeading: 'Umeunganishwa tena',
+          lead: 'Imeshindikana kufikia server ya Kambo Brand TV. Kagua Wi-Fi au data ya simu yako kisha ujaribu tena.',
+          onlineLead: 'Mtandao umerudi vizuri. Tunakurudisha kwenye Kambo Brand TV sasa...',
+          retry: 'Jaribu tena',
+          checking: 'Inakagua...',
+          home: 'Rudi Mwanzo',
+          failMsg: 'Bado hakuna mtandao. Subiri kidogo au kagua mipangilio ya Wi-Fi / data.',
+          tipsHead: 'Mambo ya kukagua',
+          tip1: 'Hakikisha Wi-Fi au data ya simu imewashwa na ina bando.',
+          tip2: 'Washa na uzime Airplane Mode ili kuweka upya mtandao.',
+          tip3: 'Kama mtandao upo, server inaweza kuwa inawaka — subiri sekunde chache kisha ubonyeze Jaribu tena.',
+          footer: 'Kambo Brand TV · Itajirudisha kiotomatiki mtandao ukirudi.'
+        },
+        en: {
+          title: 'Kambo Brand TV — Offline',
+          status: 'No connection',
+          statusSub: 'Offline',
+          onlineStatus: 'Connection restored',
+          onlineSub: 'Online',
+          heading: 'You appear to be offline',
+          onlineHeading: 'Back online',
+          lead: 'We could not reach Kambo Brand TV right now. Please check your Wi-Fi or mobile data and try again.',
+          onlineLead: 'Your connection is back. Taking you straight back to Kambo Brand TV...',
+          retry: 'Try again',
+          checking: 'Checking...',
+          home: 'Go Home',
+          failMsg: 'Still unable to connect. Please wait a moment or check your network settings.',
+          tipsHead: 'Quick checks',
+          tip1: 'Make sure Wi-Fi or mobile data is turned on with an active signal.',
+          tip2: 'Toggle Airplane Mode off and back on to refresh your connection.',
+          tip3: 'If your internet works, the server may be waking up — wait a few seconds and tap Try again.',
+          footer: 'Kambo Brand TV · This page reconnects automatically once you are back online.'
+        }
+      };
+
+      function detectLang() {
+        try {
+          var saved = localStorage.getItem('kambo-lang');
+          if (saved === 'en' || saved === 'sw') return saved;
+          var prefsRaw = localStorage.getItem('kambo-prefs');
+          if (prefsRaw) {
+            var prefs = JSON.parse(prefsRaw);
+            if (prefs && (prefs.lang === 'en' || prefs.lang === 'sw')) return prefs.lang;
+          }
+        } catch (_e) {}
+        return (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'sw';
+      }
+
+      var lang = detectLang();
+      var checking = false;
+      var restored = false;
+
+      var el = function (id) { return document.getElementById(id); };
+      var stage = el('stage');
+      var retryBtn = el('retryBtn');
+      var feedback = el('feedback');
+
+      function applyLang() {
+        var c = COPY[lang];
+        document.documentElement.lang = lang;
+        document.title = c.title;
+        el('langSw').setAttribute('aria-pressed', String(lang === 'sw'));
+        el('langEn').setAttribute('aria-pressed', String(lang === 'en'));
+        el('statusText').textContent = restored ? c.onlineStatus : c.status;
+        el('statusSub').textContent = restored ? c.onlineSub : c.statusSub;
+        el('heading').textContent = restored ? c.onlineHeading : c.heading;
+        el('lead').textContent = restored ? c.onlineLead : c.lead;
+        el('retryLabel').textContent = checking ? c.checking : c.retry;
+        el('homeBtn').textContent = c.home;
+        el('tipsHead').textContent = c.tipsHead;
+        el('tip1').textContent = c.tip1;
+        el('tip2').textContent = c.tip2;
+        el('tip3').textContent = c.tip3;
+        el('footerNote').textContent = c.footer;
+      }
+
+      function setOnlineVisual() {
+        restored = true;
+        stage.classList.add('is-online');
+        el('arcOuter').setAttribute('stroke', '#10b981');
+        el('arcMid').setAttribute('stroke', '#34d399');
+        el('arcMid').setAttribute('stroke-opacity', '1');
+        el('arcInner').setAttribute('stroke', '#34d399');
+        el('arcDot').setAttribute('fill', '#10b981');
+        el('slashLine').style.display = 'none';
+        el('slashAccent').style.display = 'none';
+        feedback.className = 'feedback is-ok';
+        feedback.textContent = '';
+        applyLang();
+      }
+
+      function returnToApp() {
+        var dest = '/';
+        try {
+          if (document.referrer) {
+            var ref = new URL(document.referrer);
+            if (ref.origin === location.origin && !/\/offline(?:\.html)?$/i.test(ref.pathname)) {
+              dest = ref.pathname + ref.search + ref.hash;
+            }
+          } else if (!/\/offline(?:\.html)?$/i.test(location.pathname)) {
+            dest = location.pathname + location.search + location.hash;
+          }
+        } catch (_e) {}
+        location.replace(dest);
+      }
+
+      function checkConnection(isAuto) {
+        if (checking || restored) return;
+        checking = true;
+        stage.classList.add('is-checking');
+        retryBtn.disabled = true;
+        if (!isAuto) {
+          feedback.className = 'feedback';
+          feedback.textContent = '';
+        }
+        applyLang();
+
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_e) {} }, 6000) : null;
+
+        fetch('/ping?t=' + Date.now(), {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: controller ? controller.signal : undefined
+        })
+          .then(function (res) {
+            if (res && res.ok) {
+              setOnlineVisual();
+              setTimeout(returnToApp, 700);
+            } else {
+              throw new Error('offline');
+            }
+          })
+          .catch(function () {
+            if (!isAuto) {
+              feedback.className = 'feedback is-error';
+              feedback.textContent = COPY[lang].failMsg;
+            }
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+            checking = false;
+            stage.classList.remove('is-checking');
+            retryBtn.disabled = restored;
+            applyLang();
+          });
+      }
+
+      el('langSw').addEventListener('click', function () {
+        lang = 'sw';
+        try { localStorage.setItem('kambo-lang', 'sw'); } catch (_e) {}
+        applyLang();
+      });
+
+      el('langEn').addEventListener('click', function () {
+        lang = 'en';
+        try { localStorage.setItem('kambo-lang', 'en'); } catch (_e) {}
+        applyLang();
+      });
+
+      retryBtn.addEventListener('click', function () {
+        checkConnection(false);
+      });
+
+      window.addEventListener('online', function () {
+        checkConnection(true);
+      });
+
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

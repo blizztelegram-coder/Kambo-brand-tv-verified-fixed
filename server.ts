@@ -3749,6 +3749,10 @@ app.get('/sw.js', (_req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(publicDir, 'sw.js'));
 });
+app.get(['/offline', '/offline.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.sendFile(path.join(publicDir, 'offline.html'));
+});
 app.use(express.static(publicDir));
 
 const pwaIconsList = () => [
