@@ -110,3 +110,85 @@ export function extractHarakaGatewayPayload(body: Record<string, unknown> | null
   };
 }
 
+/**
+ * Extracts HarakaPay's own transaction reference (e.g. HPAAA66224C5)
+ * from top-level or nested data/transaction objects.
+ */
+export function extractHarakaGatewayRef(
+  body: Record<string, unknown> | null | undefined,
+  fallbackOrderId: string,
+): string {
+  const root = body && typeof body === 'object' ? body : {};
+  const data = root.data && typeof root.data === 'object' ? (root.data as Record<string, unknown>) : {};
+  const tx = root.transaction && typeof root.transaction === 'object' ? (root.transaction as Record<string, unknown>) : {};
+  const candidates = [
+    root.transactionId,
+    root.transaction_id,
+    root.order_id,
+    root.orderId,
+    root.reference,
+    root.ref,
+    root.payment_id,
+    root.id,
+    data.transactionId,
+    data.transaction_id,
+    data.order_id,
+    data.orderId,
+    data.reference,
+    data.ref,
+    data.payment_id,
+    data.id,
+    tx.transactionId,
+    tx.transaction_id,
+    tx.order_id,
+    tx.reference,
+    tx.id,
+  ];
+  for (const val of candidates) {
+    if (typeof val === 'string' && val.trim() && val.trim() !== fallbackOrderId) {
+      return val.trim().slice(0, 120);
+    }
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return String(val);
+    }
+  }
+  return fallbackOrderId;
+}
+
+/**
+ * Extracts all candidate order/reference IDs from a HarakaPay webhook body
+ * so we can match either our KMB-... orderId or HarakaPay's HP... gatewayRef.
+ */
+export function extractHarakaWebhookRefs(body: Record<string, unknown> | null | undefined): string[] {
+  const root = body && typeof body === 'object' ? body : {};
+  const data = root.data && typeof root.data === 'object' ? (root.data as Record<string, unknown>) : {};
+  const tx = root.transaction && typeof root.transaction === 'object' ? (root.transaction as Record<string, unknown>) : {};
+  const out = new Set<string>();
+  const rawList = [
+    root.orderId,
+    root.order_id,
+    root.reference,
+    root.transactionId,
+    root.transaction_id,
+    root.ref,
+    root.id,
+    data.orderId,
+    data.order_id,
+    data.reference,
+    data.transactionId,
+    data.transaction_id,
+    data.ref,
+    data.id,
+    tx.orderId,
+    tx.order_id,
+    tx.reference,
+    tx.id,
+  ];
+  for (const val of rawList) {
+    const s = typeof val === 'string' ? val.trim() : typeof val === 'number' && Number.isFinite(val) ? String(val) : '';
+    if (s && /^[a-zA-Z0-9_-]{1,128}$/.test(s)) out.add(s);
+  }
+  return Array.from(out);
+}
+
+

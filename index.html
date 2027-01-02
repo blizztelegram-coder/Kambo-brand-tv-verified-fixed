@@ -968,6 +968,7 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState("idle"); // idle | pending | paid | error | unconfigured
   const [orderId,setOrderId]=useState("");
+  const [gatewayRef,setGatewayRef]=useState("");
   const [network,setNetwork]=useState("");
   const [checkoutUrl,setCheckoutUrl]=useState("");
   const [msg,setMsg]=useState("");
@@ -991,6 +992,7 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
       const tk=getBearerToken?await getBearerToken():"";
       const r=await fetch("/api/payments/harapay/status/"+encodeURIComponent(oid),{headers:tk?{Authorization:"Bearer "+tk}:{}});
       const d=await r.json().catch(()=>({}));
+      if(d&&d.gatewayRef)setGatewayRef(String(d.gatewayRef));
       if(r.ok&&isPaidResp(d)){
         clearPending();
         setStatus("paid");
@@ -1073,6 +1075,7 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
         return;
       }
       setOrderId(d.orderId||"");
+      setGatewayRef(d.gatewayRef||"");
       setNetwork(d.network||"");
       setCheckoutUrl(safeHref(d.checkoutUrl||""));
       if(isPaidResp(d)){
@@ -1104,10 +1107,10 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
     <form onSubmit=${startPay}>
       <input type="tel" inputMode="tel" value=${phone} onChange=${e=>setPhone(e.target.value)} placeholder=${x("Namba ya Simu (mfano 0712 345 678)","Mobile Number (e.g. 0712 345 678)")} maxLength=${20} required/>
       <input type="text" value=${payerName} onChange=${e=>setPayerName(e.target.value)} placeholder=${x("Jina la Mlipaji","Payer Name")} maxLength=${80}/>
-      ${msg&&html`<div className=${"hk-status"+(status==="paid"?" ok":status==="error"||status==="unconfigured"?" err":"")} role="status">${msg}${orderId&&status==="pending"&&html`<div style=${{marginTop:"4px",fontSize:"11px",opacity:.85}}>Order ID: ${orderId}</div>`}</div>`}
+      ${msg&&html`<div className=${"hk-status"+(status==="paid"?" ok":status==="error"||status==="unconfigured"?" err":"")} role="status">${msg}${orderId&&status==="pending"&&html`<div style=${{marginTop:"4px",fontSize:"11px",opacity:.85}}>Order ID: ${orderId}${gatewayRef&&gatewayRef!==orderId?` · Ref: ${gatewayRef}`:""}</div>`}</div>`}
       <div style=${{display:"flex",gap:"8px",flexWrap:"wrap"}}>
         ${status!=="paid"&&html`<button type="submit" className="buy-btn" style=${{flex:1,justifyContent:"center",padding:"11px 14px"}} disabled=${busy}>
-          <${GI} n="smartphone"/>${busy?x("Inatuma ombi...","Sending push..."):x(`Lipia ${amountNum.toLocaleString()} ${currencyTxt} na HarakaPay`,`Pay ${amountNum.toLocaleString()} ${currencyTxt} via HarakaPay`)}
+          <${GI} n="smartphone"/>${busy?x("Inatuma ombi...","Sending push..."):status==="pending"?x("Tuma Tena / Retry","Send New Prompt"):x(`Lipia ${amountNum.toLocaleString()} ${currencyTxt} na HarakaPay`,`Pay ${amountNum.toLocaleString()} ${currencyTxt} via HarakaPay`)}
         </button>`}
         ${status==="pending"&&orderId&&html`<button type="button" className="sec-btn" onClick=${()=>pollStatus(orderId,0)}><${GI} n="refresh"/>${x("Hakiki Malipo","Check Status")}</button>`}
         ${checkoutUrl&&html`<a className="sec-btn" href=${checkoutUrl} target="_blank" rel="noopener noreferrer"><${GI} n="open_in_new"/>${x("Fungua Checkout","Open Checkout")}</a>`}

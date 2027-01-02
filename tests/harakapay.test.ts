@@ -9,6 +9,8 @@ import {
   resolveNextTransactionStatus,
   verifyPaymentAmountMatch,
   extractHarakaGatewayPayload,
+  extractHarakaGatewayRef,
+  extractHarakaWebhookRefs,
 } from '../src/harakaPayHelpers.ts';
 
 test('normalizeTzPhone handles local, 255, formatted, and 9-digit TZ numbers', () => {
@@ -69,4 +71,19 @@ test('extractHarakaGatewayPayload reads nested data fields cleanly', () => {
   assert.equal(parsed.currency, 'TZS');
   assert.equal(parsed.message, 'Confirmed');
 });
+
+test('extractHarakaGatewayRef and extractHarakaWebhookRefs capture HP reference IDs from nested payloads', () => {
+  assert.equal(
+    extractHarakaGatewayRef({ success: true, data: { order_id: 'HPAAA66224C5' } }, 'KMB-123'),
+    'HPAAA66224C5',
+  );
+  assert.equal(
+    extractHarakaGatewayRef({ orderId: 'KMB-123', transaction: { id: 'HP1F1E74EF93' } }, 'KMB-123'),
+    'HP1F1E74EF93',
+  );
+  const refs = extractHarakaWebhookRefs({ data: { order_id: 'HPDB4F4366E6', reference: 'KMB-ABC' } });
+  assert.ok(refs.includes('HPDB4F4366E6'));
+  assert.ok(refs.includes('KMB-ABC'));
+});
+
 

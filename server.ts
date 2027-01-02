@@ -24,6 +24,8 @@ import {
   isHarakaPaidStatus,
   verifyPaymentAmountMatch,
   extractHarakaGatewayPayload,
+  extractHarakaGatewayRef,
+  extractHarakaWebhookRefs,
   resolveNextTransactionStatus,
 } from './src/harakaPayHelpers.ts';
 import {
@@ -1254,6 +1256,38 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
     });
   }
 
+  // Prevent accidental double-charging when user taps Pay repeatedly while a USSD prompt is still processing
+  const nowMs = Date.now();
+  const viewerEmailKey = normalizeViewerKey(viewer.email);
+  for (const existingTx of harakaTransactions.values()) {
+    if (existingTx.status !== 'pending') continue;
+    const ageMs = nowMs - new Date(existingTx.createdAt).getTime();
+    if (!Number.isFinite(ageMs) || ageMs > 60_000) continue;
+    const sameViewer = existingTx.userId === viewer.userId || (viewerEmailKey && normalizeViewerKey(existingTx.userEmail) === viewerEmailKey);
+    if (sameViewer && existingTx.phone === phone255 && existingTx.kind === kind && existingTx.targetId === targetId) {
+      return res.json({
+        ok: true,
+        reusedPending: true,
+        orderId: existingTx.orderId,
+        gatewayRef: existingTx.gatewayRef,
+        status: existingTx.status,
+        paid: false,
+        checkoutUrl: existingTx.checkoutUrl,
+        network: existingTx.network,
+        phone: existingTx.phone,
+        amount: existingTx.amount,
+        currency: existingTx.currency,
+        kind: existingTx.kind,
+        targetId: existingTx.targetId,
+        targetName: existingTx.targetName,
+        message: `Muamala wa awali bado unachakatwa (${existingTx.gatewayRef}). Tafadhali subiri kidogo, kisha bonyeza "Hakiki Malipo".`,
+        unlockedMovies: getUnlockedMoviesForViewer(viewer),
+        subscription: getActiveServerSubscription(viewer),
+        user: viewer.expressUser ? publicUser(viewer.expressUser) : null,
+      });
+    }
+  }
+
   const orderId = `KMB-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
   const network = detectTzNetwork(phone255);
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
@@ -1298,7 +1332,7 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
       });
     }
 
-    const gatewayRef = safeText(gwData.transactionId || gwData.transaction_id || gwData.reference || gwData.id || orderId, 120);
+    const gatewayRef = safeText(extractHarakaGatewayRef(gwData, orderId), 120);
     const checkoutUrl = safeHttpUrl(gwData.checkoutUrl || gwData.checkout_url || gwData.payment_url || gwData.url);
     const nowIso = new Date().toISOString();
     const tx: HarakaPaymentTx = {
@@ -1379,6 +1413,7 @@ app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
 
   return res.json({
     orderId: tx.orderId,
+    gatewayRef: tx.gatewayRef,
     status: tx.status,
     paid: tx.status === 'completed',
     kind: tx.kind,
@@ -1399,15 +1434,25 @@ app.post('/api/payments/harapay/webhook', async (req, res) => {
   const secret = (process.env.HARAKAPAY_WEBHOOK_SECRET || '').trim();
   const apiKey = (process.env.HARAKAPAY_API_KEY || '').trim();
   const bodyObj = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
-  const dataObj = bodyObj.data && typeof bodyObj.data === 'object' ? (bodyObj.data as Record<string, unknown>) : {};
-  const orderId = safeText(
-    bodyObj.orderId || bodyObj.reference || bodyObj.order_id || dataObj.orderId || dataObj.reference || dataObj.order_id,
-    128,
-  );
-  if (!isSafeId(orderId)) return res.status(400).json({ error: 'Invalid orderId.' });
+  const refs = extractHarakaWebhookRefs(bodyObj);
+  if (!refs.length) return res.status(400).json({ error: 'Invalid orderId.' });
 
-  const tx = harakaTransactions.get(orderId);
+  let tx: HarakaPaymentTx | undefined;
+  for (const r of refs) {
+    const direct = harakaTransactions.get(r);
+    if (direct) { tx = direct; break; }
+  }
+  if (!tx) {
+    const refSet = new Set(refs);
+    for (const candidate of harakaTransactions.values()) {
+      if (candidate.gatewayRef && refSet.has(candidate.gatewayRef)) {
+        tx = candidate;
+        break;
+      }
+    }
+  }
   if (!tx) return res.status(404).json({ error: 'Order not found.' });
+  const orderId = tx.orderId;
 
   if (secret) {
     const provided = String(
