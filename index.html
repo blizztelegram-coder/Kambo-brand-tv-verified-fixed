@@ -2204,20 +2204,19 @@ function Guide({p,page,arg,user,getBearerToken=null}){
         const priceTxt=Number(a.price)>0?`${Number(a.price).toLocaleString()} ${a.currency||"TZS"}`:x("kifurushi","a plan");
         const sec=Number(a.previewSec)||10;
         const swLines=[
-          `🔒 Eeh! Muda wa preview (${sec}s) wa "${t}" umeisha. Tunabidi tulipie ${priceTxt} tuendelee kuangalia!`,
-          `Tunabidi tulipie hii movie ya "${t}" (${priceTxt})! Bonyeza Nunua Movie hapa chini usikose uhondo 🔥`,
-          `Ooh no, "${t}" imefungwa baada ya sekunde ${sec}! Lipia ${priceTxt} sasa hivi tuimalize pamoja 🍿`,
-          `Stori ndo kwanza inaanza kwenye "${t}"! Tunabidi tulipie ${priceTxt} au tuchague kifurushi.`
+          `🔒 Preview (${sec}s) imeisha. Lipia ${priceTxt} kuendelea.`,
+          `🔒 Imefungwa! Lipia ${priceTxt} utazame "${t}".`,
+          `🔒 Lipia ${priceTxt} au chagua kifurushi uendelee.`
         ];
         const enLines=[
-          `🔒 Uh oh! The ${sec}s preview for "${t}" ended. We need to pay ${priceTxt} to keep watching!`,
-          `We gotta unlock "${t}" (${priceTxt})! Tap Buy Movie right now so we don't miss the best part 🔥`,
-          `"${t}" is locked after ${sec}s! Pay ${priceTxt} or pick a plan to finish watching together 🍿`
+          `🔒 Preview (${sec}s) ended. Pay ${priceTxt} to continue.`,
+          `🔒 Locked! Pay ${priceTxt} to watch "${t}".`,
+          `🔒 Pay ${priceTxt} or pick a plan to unlock.`
         ];
         const pool=x(swLines,enLines);
         const msg=pool[Math.floor(Math.random()*pool.length)];
         act("shock",1300);turnHead([[-5,350],[5,350],[0,0]]);
-        note(msg,7500,{buyId:a.id??state.current.movie?.id??"",buyLabel:x("Nunua Movie","Buy Movie"),to:"subscription"});
+        note(msg,6000,{buyId:a.id??state.current.movie?.id??"",buyLabel:x("Nunua Movie","Buy Movie"),to:"subscription"});
       }
       else if(a.type==="ended"){act("dance",2200);note(x("Imemalizika! Tuangalie nyingine?","Finished "+t+"! Watch another?"),3000)}
       else if(a.type==="search"&&a.q&&a.q.trim().length>=2){const now=Date.now();if(now-lastSearchSay.current>2600){lastSearchSay.current=now;lastAct.current=x("Unatafuta ","Searching ")+a.q.trim();turnHead([[-5,500],[5,500],[0,0]]);note(x("Unatafuta \""+a.q.trim()+"\"...","Looking for \""+a.q.trim()+"\"..."),2000)}}
@@ -2239,8 +2238,8 @@ function Guide({p,page,arg,user,getBearerToken=null}){
   const [hand,setHand]=useState(null),hands=useRef([]);
   const waveHand=()=>{stopHead();hands.current.forEach(clearTimeout);hands.current=[0,1,2,1,0,1,2,1,0,null].map((f,i)=>setTimeout(()=>setHand(f),i*220))};
   useEffect(()=>()=>hands.current.forEach(clearTimeout),[]);
-  const hello=()=>{const who=(user&&user.name)||x("Rafiki","Friend");const m=state.current.movie;if(m)return{text:x("Tunaangalia "+m.t+(state.current.scary?" — inatisha kidogo! 😱":""),"Watching "+m.t+(state.current.scary?" — kinda scary! 😱":""))};
-    const l=[x("Karibu "+who+"! Naweza kukusaidia nini leo?","Welcome "+who+"! How can I help you today?"),x("Habari "+who+"! Unatamani kutazama nini?","Hi "+who+"! What would you like to watch?"),x("Niko hapa kwa ajili yako. Nikutafutie nini?","I'm here for you. What can I find for you?")];return{text:l[Math.floor(Math.random()*l.length)]}};
+  const hello=()=>{const who=(user&&user.name)||x("Rafiki","Friend");const m=state.current.movie;if(m)return{text:x("Unaangalia "+m.t,"Watching "+m.t)};
+    const l=[x("Mambo "+who+"! Nikusaidie nini?","Hi "+who+"! Need help?"),x("Habari! Unatafuta nini?","Hi! Looking for something?")];return{text:l[Math.floor(Math.random()*l.length)]}};
   useEffect(()=>{botPos=pos},[pos]);
   useEffect(()=>{if(!open||!rot)setKb(false)},[open,rot]);
   useEffect(()=>{const f=()=>{
@@ -2292,14 +2291,14 @@ function Guide({p,page,arg,user,getBearerToken=null}){
         const res=await fetch('/api/ai/chat',{
           method:'POST',
           headers:{'Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},
-          body:JSON.stringify({prompt:t})
+          body:JSON.stringify({prompt:t,lang:state.current.lang||p.lang})
         });
         if(res.ok){
           const data=await res.json();
           if(data.reply){setSay({text:data.reply});return}
         }
       }catch(e){}
-      setSay({text:x("Samahani, sijaelewa. Andika jina la movie, 'naangalia nini', 'muziki', 'maktaba' au 'lugha'.","Sorry, I didn't get that. Type a movie title, 'what am i watching', 'music', 'library' or 'language'.")});
+      setSay({text:x("Sijaelewa. Andika jina la movie au 'tafuta'.","Not sure. Type a movie name or 'search'.")});
     })();
   };
   const tap=()=>{const now=Date.now();woke.current=now;
