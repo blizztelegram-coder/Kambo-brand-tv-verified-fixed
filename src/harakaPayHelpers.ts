@@ -40,3 +40,73 @@ export function isHarakaFailedStatus(status: unknown): boolean {
   const s = String(status ?? '').trim().toLowerCase();
   return ['failed', 'fail', 'cancelled', 'canceled', 'expired', 'rejected', 'error'].includes(s);
 }
+
+export type HarakaOrderStatus = 'pending' | 'completed' | 'failed';
+
+export function normalizeHarakaOrderStatus(status: unknown): HarakaOrderStatus {
+  if (isHarakaPaidStatus(status)) return 'completed';
+  if (isHarakaFailedStatus(status)) return 'failed';
+  return 'pending';
+}
+
+/**
+ * Prevents late/duplicate failed or pending callbacks from downgrading
+ * an already completed (paid) transaction.
+ */
+export function resolveNextTransactionStatus(
+  currentStatus: HarakaOrderStatus,
+  incomingRawStatus: unknown,
+): HarakaOrderStatus {
+  if (currentStatus === 'completed') return 'completed';
+  if (isHarakaPaidStatus(incomingRawStatus)) return 'completed';
+  if (isHarakaFailedStatus(incomingRawStatus)) return 'failed';
+  return currentStatus;
+}
+
+/**
+ * Verifies gateway-reported payment amount and currency when present.
+ * Missing fields are tolerated (some gateways return status only),
+ * while underpayments or currency mismatches are strictly rejected.
+ */
+export function verifyPaymentAmountMatch(
+  expectedAmount: number,
+  expectedCurrency: string,
+  reportedAmount: unknown,
+  reportedCurrency: unknown,
+): { ok: boolean; reason?: string } {
+  const cleanExpectedAmt = Number(expectedAmount);
+  if (!Number.isFinite(cleanExpectedAmt) || cleanExpectedAmt <= 0) {
+    return { ok: false, reason: 'Invalid expected order amount.' };
+  }
+  if (reportedAmount !== undefined && reportedAmount !== null && String(reportedAmount).trim() !== '') {
+    const parsedPaid = Number(String(reportedAmount).replace(/,/g, '').trim());
+    if (!Number.isFinite(parsedPaid) || parsedPaid < cleanExpectedAmt - 0.01) {
+      return { ok: false, reason: `Paid amount mismatch (expected ${cleanExpectedAmt}, received ${String(reportedAmount)}).` };
+    }
+  }
+  if (reportedCurrency !== undefined && reportedCurrency !== null && String(reportedCurrency).trim() !== '') {
+    const expCur = String(expectedCurrency || 'TZS').trim().toUpperCase();
+    const gotCur = String(reportedCurrency).trim().toUpperCase();
+    if (gotCur !== expCur) {
+      return { ok: false, reason: `Currency mismatch (expected ${expCur}, received ${gotCur}).` };
+    }
+  }
+  return { ok: true };
+}
+
+export function extractHarakaGatewayPayload(body: Record<string, unknown> | null | undefined): {
+  status: unknown;
+  amount: unknown;
+  currency: unknown;
+  message: unknown;
+} {
+  const root = body && typeof body === 'object' ? body : {};
+  const data = root.data && typeof root.data === 'object' ? (root.data as Record<string, unknown>) : {};
+  return {
+    status: root.status ?? root.payment_status ?? data.status ?? data.payment_status,
+    amount: root.amount ?? root.paid_amount ?? root.paidAmount ?? data.amount ?? data.paid_amount ?? data.paidAmount,
+    currency: root.currency ?? data.currency,
+    message: root.message ?? root.error ?? data.message,
+  };
+}
+

@@ -22,7 +22,9 @@ import {
   normalizeTzPhone,
   detectTzNetwork,
   isHarakaPaidStatus,
-  isHarakaFailedStatus,
+  verifyPaymentAmountMatch,
+  extractHarakaGatewayPayload,
+  resolveNextTransactionStatus,
 } from './src/harakaPayHelpers.ts';
 import {
   buildStorageSummary,
@@ -264,12 +266,16 @@ function sweepExpiredState(): void {
   for (const [tk, s] of adminSessions.entries()) {
     if (s.expiresAt <= now) adminSessions.delete(tk);
   }
+  let txPruned = false;
   for (const [oid, tx] of harakaTransactions.entries()) {
     const createdMs = new Date(tx.createdAt).getTime();
-    if (Number.isFinite(createdMs) && now - createdMs > TX_RETENTION_MS && tx.status !== 'pending') {
+    const maxAgeMs = tx.status === 'completed' ? 30 * 24 * 60 * 60 * 1000 : TX_RETENTION_MS;
+    if (Number.isFinite(createdMs) && now - createdMs > maxAgeMs) {
       harakaTransactions.delete(oid);
+      txPruned = true;
     }
   }
+  if (txPruned) savePaymentsLedger();
   apiGeneralLimiter.sweep(now);
   authLoginLimiter.sweep(now);
   authRegisterLimiter.sweep(now);
@@ -889,8 +895,155 @@ interface HarakaPaymentTx {
   updatedAt: string;
 }
 
+interface StoredSubscription {
+  planName: string;
+  subscriptionEndsAt: string;
+  subTotalDays: number;
+  expiredPlanName?: string;
+  lastExpiredAt?: string | null;
+  updatedAt: string;
+}
+
+const PAYMENTS_LEDGER_PATH = process.env.PAYMENTS_LEDGER_PATH
+  ? path.resolve(process.env.PAYMENTS_LEDGER_PATH)
+  : path.resolve(process.cwd(), 'data', 'payments-ledger.json');
+
 const harakaTransactions = new Map<string, HarakaPaymentTx>();
 const unlockedMoviesByUser = new Map<string, Set<string>>();
+const subscriptionsByUser = new Map<string, StoredSubscription>();
+
+function normalizeViewerKey(raw: string): string {
+  return String(raw || '').trim().toLowerCase();
+}
+
+function getUnlockedMoviesForViewer(viewer: { userId: string; email: string }): string[] {
+  const out = new Set<string>();
+  const emailKey = normalizeViewerKey(viewer.email);
+  const idKey = normalizeViewerKey(viewer.userId);
+  for (const k of [emailKey, idKey]) {
+    if (!k) continue;
+    const set = unlockedMoviesByUser.get(k);
+    if (set) {
+      for (const mId of set) out.add(String(mId));
+    }
+  }
+  return Array.from(out);
+}
+
+function getActiveServerSubscription(viewer: { userId: string; email: string }): StoredSubscription | null {
+  const now = Date.now();
+  let best: StoredSubscription | null = null;
+  let bestMs = 0;
+  for (const k of [normalizeViewerKey(viewer.email), normalizeViewerKey(viewer.userId)]) {
+    if (!k) continue;
+    const sub = subscriptionsByUser.get(k);
+    if (!sub || !sub.subscriptionEndsAt) continue;
+    const ms = new Date(sub.subscriptionEndsAt).getTime();
+    if (Number.isFinite(ms) && ms > now && ms > bestMs) {
+      best = sub;
+      bestMs = ms;
+    }
+  }
+  return best;
+}
+
+function getPendingOrdersForViewer(viewer: { userId: string; email: string }) {
+  const emailKey = normalizeViewerKey(viewer.email);
+  const now = Date.now();
+  const pending: Array<{
+    orderId: string;
+    kind: 'plan' | 'movie';
+    targetId: string;
+    targetName: string;
+    amount: number;
+    currency: string;
+    network: string;
+    createdAt: string;
+  }> = [];
+  for (const tx of harakaTransactions.values()) {
+    if (tx.status !== 'pending') continue;
+    const age = now - new Date(tx.createdAt).getTime();
+    if (Number.isFinite(age) && age > TX_RETENTION_MS) continue;
+    const txEmail = normalizeViewerKey(tx.userEmail);
+    if (tx.userId === viewer.userId || (emailKey && txEmail === emailKey)) {
+      pending.push({
+        orderId: tx.orderId,
+        kind: tx.kind,
+        targetId: tx.targetId,
+        targetName: tx.targetName,
+        amount: tx.amount,
+        currency: tx.currency,
+        network: tx.network,
+        createdAt: tx.createdAt,
+      });
+    }
+  }
+  pending.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return pending.slice(0, 10);
+}
+
+function loadPaymentsLedger(): void {
+  try {
+    if (!fs.existsSync(PAYMENTS_LEDGER_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(PAYMENTS_LEDGER_PATH, 'utf8')) as {
+      transactions?: HarakaPaymentTx[];
+      unlockedMovies?: Record<string, string[]>;
+      subscriptions?: Record<string, StoredSubscription>;
+    };
+    if (Array.isArray(raw.transactions)) {
+      for (const tx of raw.transactions) {
+        if (tx && typeof tx.orderId === 'string' && isSafeId(tx.orderId)) {
+          harakaTransactions.set(tx.orderId, tx);
+        }
+      }
+    }
+    if (raw.unlockedMovies && typeof raw.unlockedMovies === 'object') {
+      for (const [k, ids] of Object.entries(raw.unlockedMovies)) {
+        const nk = normalizeViewerKey(k);
+        if (!nk || !Array.isArray(ids)) continue;
+        unlockedMoviesByUser.set(nk, new Set(ids.map(String)));
+      }
+    }
+    if (raw.subscriptions && typeof raw.subscriptions === 'object') {
+      for (const [k, sub] of Object.entries(raw.subscriptions)) {
+        const nk = normalizeViewerKey(k);
+        if (!nk || !sub || typeof sub.subscriptionEndsAt !== 'string') continue;
+        subscriptionsByUser.set(nk, sub);
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load payments ledger:', err instanceof Error ? err.message : 'Unknown error');
+  }
+}
+
+function savePaymentsLedger(): void {
+  try {
+    const dir = path.dirname(PAYMENTS_LEDGER_PATH);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const unlockedObj: Record<string, string[]> = {};
+    for (const [k, set] of unlockedMoviesByUser.entries()) {
+      unlockedObj[k] = Array.from(set);
+    }
+    const subsObj: Record<string, StoredSubscription> = {};
+    for (const [k, sub] of subscriptionsByUser.entries()) {
+      subsObj[k] = sub;
+    }
+    const payload = JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      transactions: Array.from(harakaTransactions.values()),
+      unlockedMovies: unlockedObj,
+      subscriptions: subsObj,
+    });
+    const tmpPath = `${PAYMENTS_LEDGER_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    fs.writeFileSync(tmpPath, payload, { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, PAYMENTS_LEDGER_PATH);
+  } catch (err) {
+    console.warn('Could not persist payments ledger:', err instanceof Error ? err.message : 'Unknown error');
+  }
+}
+
+loadPaymentsLedger();
 
 async function resolveViewerIdentity(req: express.Request): Promise<{ userId: string; email: string; name: string; expressUser?: StoredUser } | null> {
   const sessUser = getSessionUser(req);
@@ -936,37 +1089,92 @@ async function fetchPublicFirestoreDoc(collectionName: string, docId: string): P
 function fulfillHarakaTransaction(tx: HarakaPaymentTx) {
   if (tx.fulfilled) return;
   tx.fulfilled = true;
+  const keys = Array.from(new Set([normalizeViewerKey(tx.userEmail), normalizeViewerKey(tx.userId)].filter(Boolean)));
   if (tx.kind === 'movie') {
-    const key = tx.userEmail || tx.userId;
-    if (key) {
+    for (const key of keys) {
       let set = unlockedMoviesByUser.get(key);
       if (!set) { set = new Set(); unlockedMoviesByUser.set(key, set); }
       set.add(String(tx.targetId));
     }
   } else if (tx.kind === 'plan' && tx.days > 0) {
-    const targetUser = (tx.userEmail && usersByEmail.get(tx.userEmail.toLowerCase())) ||
+    const now = Date.now();
+    const existingSub = getActiveServerSubscription({ userId: tx.userId, email: tx.userEmail });
+    const targetUser = (tx.userEmail && usersByEmail.get(normalizeViewerKey(tx.userEmail))) ||
       Array.from(usersByEmail.values()).find(u => u.id === tx.userId);
+    const expressEnd = targetUser?.subscriptionEndsAt ? new Date(targetUser.subscriptionEndsAt).getTime() : 0;
+    const ledgerEnd = existingSub?.subscriptionEndsAt ? new Date(existingSub.subscriptionEndsAt).getTime() : 0;
+    const base = Math.max(now, Number.isFinite(expressEnd) ? expressEnd : 0, Number.isFinite(ledgerEnd) ? ledgerEnd : 0);
+    const endIso = new Date(base + tx.days * 86400000).toISOString();
+    const planLabel = tx.targetName || existingSub?.planName || targetUser?.planName || 'Premium';
+    const subDays = Math.max(tx.days, Math.ceil((new Date(endIso).getTime() - now) / 86400000));
+    const storedSub: StoredSubscription = {
+      planName: planLabel,
+      subscriptionEndsAt: endIso,
+      subTotalDays: subDays,
+      expiredPlanName: '',
+      lastExpiredAt: null,
+      updatedAt: new Date().toISOString(),
+    };
+    for (const key of keys) {
+      subscriptionsByUser.set(key, storedSub);
+    }
     if (targetUser) {
-      const now = Date.now();
-      const base = targetUser.subscriptionEndsAt && new Date(targetUser.subscriptionEndsAt).getTime() > now
-        ? new Date(targetUser.subscriptionEndsAt).getTime()
-        : now;
-      const end = new Date(base + tx.days * 86400000);
-      targetUser.subscriptionEndsAt = end.toISOString();
-      targetUser.planName = tx.targetName || targetUser.planName || 'Premium';
-      targetUser.subTotalDays = Math.max(tx.days, Math.ceil((end.getTime() - now) / 86400000));
+      targetUser.subscriptionEndsAt = endIso;
+      targetUser.planName = planLabel;
+      targetUser.subTotalDays = subDays;
       targetUser.expiredPlanName = '';
       targetUser.lastExpiredAt = null;
     }
   }
+  savePaymentsLedger();
+}
+
+function applyHarakaGatewayResult(
+  tx: HarakaPaymentTx,
+  rawBody: Record<string, unknown> | null | undefined,
+): { verified: boolean; reason?: string } {
+  if (tx.status === 'completed') {
+    if (!tx.fulfilled) fulfillHarakaTransaction(tx);
+    return { verified: true };
+  }
+  const { status, amount, currency, message } = extractHarakaGatewayPayload(rawBody);
+  const nextStatus = resolveNextTransactionStatus(tx.status, status);
+  if (nextStatus === 'completed') {
+    const check = verifyPaymentAmountMatch(tx.amount, tx.currency, amount, currency);
+    if (!check.ok) {
+      tx.status = 'failed';
+      tx.message = safeText(check.reason || 'Payment amount or currency did not match the order.', 200);
+      tx.updatedAt = new Date().toISOString();
+      savePaymentsLedger();
+      return { verified: false, reason: tx.message };
+    }
+    tx.status = 'completed';
+    tx.message = safeText(message, 200) || 'Malipo yamekamilika! Huduma imewashwa.';
+    tx.updatedAt = new Date().toISOString();
+    fulfillHarakaTransaction(tx);
+    return { verified: true };
+  }
+  if (nextStatus === 'failed' && tx.status !== 'failed') {
+    tx.status = 'failed';
+    tx.message = safeText(message, 200) || 'Malipo hayakukamilika au yalighairiwa.';
+    tx.updatedAt = new Date().toISOString();
+    savePaymentsLedger();
+  }
+  return { verified: false };
 }
 
 app.get('/api/payments/unlocked', async (req, res) => {
   const viewer = await resolveViewerIdentity(req);
   if (!viewer) return res.status(401).json({ error: 'Authentication required.' });
-  const key = viewer.email || viewer.userId;
-  const movieIds = Array.from(unlockedMoviesByUser.get(key) || []);
-  return res.json({ unlockedMovies: movieIds, user: viewer.expressUser ? publicUser(viewer.expressUser) : null });
+  const unlockedMovies = getUnlockedMoviesForViewer(viewer);
+  const subscription = getActiveServerSubscription(viewer);
+  const pendingOrders = getPendingOrdersForViewer(viewer);
+  return res.json({
+    unlockedMovies,
+    subscription,
+    pendingOrders,
+    user: viewer.expressUser ? publicUser(viewer.expressUser) : null,
+  });
 });
 
 app.post('/api/payments/harapay/initiate', async (req, res) => {
@@ -984,6 +1192,7 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
   const kind = req.body?.kind === 'movie' ? 'movie' : 'plan';
   const targetId = safeText(req.body?.targetId, 128);
   const phone255 = normalizeTzPhone(req.body?.phone);
+  const payerName = safeText(req.body?.payerName, 80) || viewer.name;
   if (!targetId) return res.status(400).json({ error: 'Missing plan or movie selection.' });
   if (!phone255) {
     return res.status(400).json({ error: 'Enter a valid Tanzanian mobile money number (e.g. 0712345678 or 255712345678).' });
@@ -1007,7 +1216,8 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
         targetName = safeText(fbPlan.name, 60) || 'Subscription';
         amount = Math.round(Number(fbPlan.price) || 0);
         const feats = Array.isArray(fbPlan.features) ? fbPlan.features : [];
-        currency = String(feats[0] || 'TZS');
+        const rawCur = String(feats[0] || 'TZS').trim().toUpperCase();
+        currency = ['TZS', 'KES', 'USD'].includes(rawCur) ? rawCur : 'TZS';
         days = Math.max(1, Math.round(Number(fbPlan.days) || 30));
       }
     }
@@ -1024,8 +1234,10 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
       const fbMovie = await fetchPublicFirestoreDoc('content', targetId);
       if (fbMovie) {
         targetName = safeText(fbMovie.title, 120) || 'Movie';
-        amount = Math.round(Number(fbMovie.price) || 0);
-        currency = 'TZS';
+        const fbPrice = fbMovie.price !== undefined ? Number(fbMovie.price) : (fbMovie.premium ? 2000 : 0);
+        amount = Math.round(fbPrice > 0 ? fbPrice : 0);
+        const rawCur = String(fbMovie.currency || 'TZS').trim().toUpperCase();
+        currency = ['TZS', 'KES', 'USD'].includes(rawCur) ? rawCur : 'TZS';
       }
     }
     if (!targetName || amount <= 0) {
@@ -1042,7 +1254,7 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
     });
   }
 
-  const orderId = `KMB-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const orderId = `KMB-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
   const network = detectTzNetwork(phone255);
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
   const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
@@ -1062,7 +1274,7 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
       currency,
       phone: phone255,
       network,
-      payer_name: viewer.name,
+      payer_name: payerName,
       payer_email: viewer.email,
       description: `${appSettings.harakaPayMerchantName || appSettings.appName}: ${targetName}`,
       callBackUrl: `${origin}/#/subscription`,
@@ -1088,14 +1300,13 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
 
     const gatewayRef = safeText(gwData.transactionId || gwData.transaction_id || gwData.reference || gwData.id || orderId, 120);
     const checkoutUrl = safeHttpUrl(gwData.checkoutUrl || gwData.checkout_url || gwData.payment_url || gwData.url);
-    const completed = isHarakaPaidStatus(gwData.status || gwData.payment_status);
     const nowIso = new Date().toISOString();
     const tx: HarakaPaymentTx = {
       orderId,
       gatewayRef,
       userId: viewer.userId,
-      userEmail: viewer.email,
-      userName: viewer.name,
+      userEmail: normalizeViewerKey(viewer.email),
+      userName: payerName,
       kind,
       targetId,
       targetName,
@@ -1104,28 +1315,34 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
       currency,
       phone: phone255,
       network,
-      status: completed ? 'completed' : 'pending',
+      status: 'pending',
       checkoutUrl,
       message: safeText(gwData.message, 200) || `USSD push imetumwa kwenda ${phone255} (${network}). Weka PIN kuthibitisha malipo.`,
       fulfilled: false,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-    if (tx.status === 'completed') fulfillHarakaTransaction(tx);
     harakaTransactions.set(orderId, tx);
+    applyHarakaGatewayResult(tx, gwData);
+    savePaymentsLedger();
 
     return res.status(201).json({
       ok: true,
       orderId: tx.orderId,
       gatewayRef: tx.gatewayRef,
       status: tx.status,
+      paid: tx.status === 'completed',
       checkoutUrl: tx.checkoutUrl,
       network: tx.network,
       phone: tx.phone,
       amount: tx.amount,
       currency: tx.currency,
+      kind: tx.kind,
+      targetId: tx.targetId,
       targetName: tx.targetName,
       message: tx.message,
+      unlockedMovies: getUnlockedMoviesForViewer(viewer),
+      subscription: getActiveServerSubscription(viewer),
       user: viewer.expressUser ? publicUser(viewer.expressUser) : null,
     });
   } catch (err: unknown) {
@@ -1137,9 +1354,11 @@ app.post('/api/payments/harapay/initiate', async (req, res) => {
 app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
   const viewer = await resolveViewerIdentity(req);
   if (!viewer) return res.status(401).json({ error: 'Authentication required.' });
-  const tx = harakaTransactions.get(String(req.params.orderId || '').trim());
+  const orderId = String(req.params.orderId || '').trim();
+  if (!isSafeId(orderId)) return res.status(400).json({ error: 'Invalid orderId.' });
+  const tx = harakaTransactions.get(orderId);
   if (!tx) return res.status(404).json({ error: 'Payment order not found.' });
-  if (tx.userId !== viewer.userId && tx.userEmail !== viewer.email) {
+  if (tx.userId !== viewer.userId && normalizeViewerKey(tx.userEmail) !== normalizeViewerKey(viewer.email)) {
     return res.status(403).json({ error: 'Access denied.' });
   }
 
@@ -1153,16 +1372,7 @@ app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
       });
       if (checkRes.ok) {
         const body = (await checkRes.json().catch(() => ({}))) as Record<string, unknown>;
-        const stRaw = body.status ?? body.payment_status ?? (body.data as Record<string, unknown> | undefined)?.status;
-        if (isHarakaPaidStatus(stRaw)) {
-          tx.status = 'completed';
-          tx.updatedAt = new Date().toISOString();
-          fulfillHarakaTransaction(tx);
-        } else if (isHarakaFailedStatus(stRaw)) {
-          tx.status = 'failed';
-          tx.message = safeText(body.message, 200) || 'Payment failed or was cancelled.';
-          tx.updatedAt = new Date().toISOString();
-        }
+        applyHarakaGatewayResult(tx, body);
       }
     } catch {}
   }
@@ -1170,6 +1380,7 @@ app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
   return res.json({
     orderId: tx.orderId,
     status: tx.status,
+    paid: tx.status === 'completed',
     kind: tx.kind,
     targetId: tx.targetId,
     targetName: tx.targetName,
@@ -1178,7 +1389,8 @@ app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
     network: tx.network,
     days: tx.days,
     message: tx.message,
-    unlockedMovies: Array.from(unlockedMoviesByUser.get(viewer.email || viewer.userId) || []),
+    unlockedMovies: getUnlockedMoviesForViewer(viewer),
+    subscription: getActiveServerSubscription(viewer),
     user: viewer.expressUser ? publicUser(viewer.expressUser) : null,
   });
 });
@@ -1186,7 +1398,12 @@ app.get('/api/payments/harapay/status/:orderId', async (req, res) => {
 app.post('/api/payments/harapay/webhook', async (req, res) => {
   const secret = (process.env.HARAKAPAY_WEBHOOK_SECRET || '').trim();
   const apiKey = (process.env.HARAKAPAY_API_KEY || '').trim();
-  const orderId = safeText(req.body?.orderId || req.body?.reference || req.body?.order_id, 128);
+  const bodyObj = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+  const dataObj = bodyObj.data && typeof bodyObj.data === 'object' ? (bodyObj.data as Record<string, unknown>) : {};
+  const orderId = safeText(
+    bodyObj.orderId || bodyObj.reference || bodyObj.order_id || dataObj.orderId || dataObj.reference || dataObj.order_id,
+    128,
+  );
   if (!isSafeId(orderId)) return res.status(400).json({ error: 'Invalid orderId.' });
 
   const tx = harakaTransactions.get(orderId);
@@ -1202,19 +1419,17 @@ app.post('/api/payments/harapay/webhook', async (req, res) => {
     if (!provided || !timingSafeStrEqual(provided, secret)) {
       return res.status(401).json({ error: 'Invalid webhook signature.' });
     }
-    const rawStatus = req.body?.status ?? req.body?.payment_status;
-    if (isHarakaPaidStatus(rawStatus)) {
-      tx.status = 'completed';
-      tx.updatedAt = new Date().toISOString();
-      fulfillHarakaTransaction(tx);
-    } else if (isHarakaFailedStatus(rawStatus)) {
-      tx.status = 'failed';
-      tx.updatedAt = new Date().toISOString();
+    if (tx.status !== 'completed') {
+      applyHarakaGatewayResult(tx, bodyObj);
     }
-    return res.json({ ok: true, orderId: tx.orderId, status: tx.status });
+    const updatedTx = harakaTransactions.get(orderId) || tx;
+    return res.json({ ok: true, orderId: updatedTx.orderId, status: updatedTx.status, paid: updatedTx.status === 'completed' });
   }
 
   // Never trust an unsigned webhook body directly — verify status server-to-server.
+  if (tx.status === 'completed') {
+    return res.json({ ok: true, orderId: tx.orderId, status: tx.status, paid: true });
+  }
   const statusBase = (process.env.HARAKAPAY_STATUS_URL || 'https://harakapay.net/api/v1/status').trim().replace(/\/+$/, '');
   if (!apiKey || !isValidPublicHttpUrl(statusBase, IS_PROD)) {
     return res.status(503).json({ error: 'Webhook verification is not configured on the server.' });
@@ -1228,16 +1443,9 @@ app.post('/api/payments/harapay/webhook', async (req, res) => {
       return res.status(502).json({ error: 'Could not verify payment status.' });
     }
     const body = (await checkRes.json().catch(() => ({}))) as Record<string, unknown>;
-    const stRaw = body.status ?? body.payment_status ?? (body.data as Record<string, unknown> | undefined)?.status;
-    if (isHarakaPaidStatus(stRaw)) {
-      tx.status = 'completed';
-      tx.updatedAt = new Date().toISOString();
-      fulfillHarakaTransaction(tx);
-    } else if (isHarakaFailedStatus(stRaw)) {
-      tx.status = 'failed';
-      tx.updatedAt = new Date().toISOString();
-    }
-    return res.json({ ok: true, orderId: tx.orderId, status: tx.status });
+    applyHarakaGatewayResult(tx, body);
+    const updatedTx = harakaTransactions.get(orderId) || tx;
+    return res.json({ ok: true, orderId: updatedTx.orderId, status: updatedTx.status, paid: updatedTx.status === 'completed' });
   } catch {
     return res.status(502).json({ error: 'Could not verify payment status.' });
   }
@@ -2357,16 +2565,16 @@ app.post('/api/download/prepare', async (req, res) => {
     if (!viewer) {
       return res.status(401).json({ error: 'Ingia kwenye akaunti yako kwanza ili kupakua video hii.' });
     }
-    const viewerKey = viewer.email || viewer.userId;
-    const boughtSet = unlockedMoviesByUser.get(viewerKey);
-    const hasBought = Boolean(boughtSet && movieId && boughtSet.has(String(movieId)));
-    const hasActiveSub = Boolean(
+    const unlockedList = getUnlockedMoviesForViewer(viewer);
+    const hasBought = Boolean(movieId && unlockedList.includes(String(movieId)));
+    const hasExpressSub = Boolean(
       viewer.expressUser &&
       !enforceSubscriptionExpiry(viewer.expressUser) &&
       viewer.expressUser.subscriptionEndsAt &&
       new Date(viewer.expressUser.subscriptionEndsAt).getTime() > Date.now(),
     );
-    if (!isAdminViewer && !hasBought && !hasActiveSub) {
+    const hasServerSub = Boolean(getActiveServerSubscription(viewer));
+    if (!isAdminViewer && !hasBought && !hasExpressSub && !hasServerSub) {
       return res.status(403).json({ error: 'Lipia video hii kwanza ili uweze kuipakua.' });
     }
   }

@@ -960,6 +960,9 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
   const x=(sw,en)=>lang==="sw"?sw:en;
   const st=(cfg&&cfg.settings)||{};
   const enabled=st.harakaPayEnabled!==false;
+  const targetKey=target.type==="movie"?("movie-"+String(target.movie?.id||"")):("plan-"+String(target.plan?.id||target.plan?.name||""));
+  const pendingStoreKey="kambo-pending-pay-"+targetKey;
+  const isPaidResp=d=>Boolean(d&&(d.paid===true||d.status==="completed"||d.status==="paid"));
   const [phone,setPhone]=useState(()=>localStorage.getItem("kambo-pay-phone")||"");
   const [payerName,setPayerName]=useState(()=>String((user&&user.name)||""));
   const [busy,setBusy]=useState(false);
@@ -975,38 +978,66 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
     if(/^0(74|75|76|79)/.test(loc))return"M-Pesa";
     if(/^0(65|67|71|77)/.test(loc))return"Mixx by Yas";
     if(/^0(68|69|78)/.test(loc))return"Airtel Money";
-    if(/^062/.test(loc))return"HaloPesa";
+    if(/^0(61|62)/.test(loc))return"HaloPesa";
     return"";
   };
   const liveNet=network||detectNet(phone);
+  const clearPending=()=>{try{localStorage.removeItem(pendingStoreKey)}catch(e){}};
   useEffect(()=>()=>{if(timerRef.current)clearTimeout(timerRef.current)},[]);
   const pollStatus=async(oid,attempt=0)=>{
     if(!oid)return;
+    if(timerRef.current){clearTimeout(timerRef.current);timerRef.current=null}
     try{
       const tk=getBearerToken?await getBearerToken():"";
       const r=await fetch("/api/payments/harapay/status/"+encodeURIComponent(oid),{headers:tk?{Authorization:"Bearer "+tk}:{}});
       const d=await r.json().catch(()=>({}));
-      if(r.ok&&d.status==="paid"){
+      if(r.ok&&isPaidResp(d)){
+        clearPending();
         setStatus("paid");
         setMsg(x("Malipo yamekamilika! Huduma imewashwa moja kwa moja.","Payment confirmed! Your access is now unlocked."));
         if(onSuccess)onSuccess(d);
         return;
       }
       if(r.ok&&d.status==="failed"){
+        clearPending();
         setStatus("error");
-        setMsg(x("Malipo hayakukamilika au yalighairiwa. Jaribu tena.","Payment failed or cancelled. Please try again."));
+        setMsg(d.message||x("Malipo hayakukamilika au yalighairiwa. Jaribu tena.","Payment failed or cancelled. Please try again."));
+        return;
+      }
+      if(r.status===404){
+        clearPending();
+        setOrderId("");
+        setStatus("idle");
+        setMsg("");
         return;
       }
       if(attempt<24){
         timerRef.current=setTimeout(()=>pollStatus(oid,attempt+1),3000);
+      }else{
+        setMsg(x("Bado tunasubiri uthibitisho. Baada ya kuweka PIN kwenye simu yako, bonyeza \"Hakiki Malipo\".","Still waiting for confirmation. After entering your mobile money PIN, tap \"Check Status\"."));
       }
     }catch(e){
       if(attempt<15)timerRef.current=setTimeout(()=>pollStatus(oid,attempt+1),4000);
     }
   };
+  useEffect(()=>{
+    try{
+      const saved=localStorage.getItem(pendingStoreKey)||"";
+      if(saved&&saved.startsWith("KMB-")){
+        setOrderId(saved);
+        setStatus("pending");
+        setMsg(x("Una muamala unaosubiri uthibitisho. Bonyeza \"Hakiki Malipo\" kuendelea.","You have a pending order. Tap \"Check Status\" to verify."));
+      }
+    }catch(e){}
+  },[pendingStoreKey]);
   const startPay=async e=>{
     e.preventDefault();
     setMsg("");
+    if(target.type==="plan"&&target.plan&&target.plan.demoFallback){
+      setStatus("error");
+      setMsg(x("Vifurushi halisi bado havijaongezwa na Admin kwenye database. Tafadhali wasiliana na Admin.","Live plans have not been added by Admin yet. Please contact Admin."));
+      return;
+    }
     const cleaned=phone.trim();
     if(!cleaned||cleaned.replace(/\D/g,"").length<9){
       setStatus("error");
@@ -1044,11 +1075,17 @@ function HarakaCheckoutBox({target,user,cfg,lang,getBearerToken,onSuccess,onCanc
       setOrderId(d.orderId||"");
       setNetwork(d.network||"");
       setCheckoutUrl(safeHref(d.checkoutUrl||""));
-      if(d.status==="paid"){
+      if(isPaidResp(d)){
+        clearPending();
         setStatus("paid");
         setMsg(x("Malipo yamethibitishwa!","Payment confirmed!"));
         if(onSuccess)onSuccess(d);
+      }else if(d.status==="failed"){
+        clearPending();
+        setStatus("error");
+        setMsg(d.message||x("Malipo hayakukamilika. Jaribu tena.","Payment failed. Please try again."));
       }else{
+        try{if(d.orderId)localStorage.setItem(pendingStoreKey,String(d.orderId))}catch(err){}
         setStatus("pending");
         setMsg(d.message||x("Ombi la malipo limetumwa kwenye simu yako! Weka PIN yako ya M-Pesa / Mixx / Airtel Money kuthibitisha.","Payment prompt sent to your phone! Enter your mobile money PIN to confirm."));
         if(d.orderId)timerRef.current=setTimeout(()=>pollStatus(d.orderId,0),3000);
@@ -1598,15 +1635,37 @@ const subInfo=(user,p,nowMs=Date.now())=>{
   const pct=clamp(Math.round(ms/(totalDays*86400000)*100),4,100);
   return{active:true,fullAccess:false,expired:false,plan:(user&&user.planName)||"Premium",days,hours,mins,pct,endStr:new Date(end).toLocaleDateString()};
 };
-function Subscription({p,user,cfg,nowMs,getBearerToken,onPaymentComplete}){
+function Subscription({p,user,cfg,nowMs,getBearerToken,onPaymentComplete,pendingOrders=[]}){
   const x=(sw,en)=>p.lang==="sw"?sw:en;
   const s=subInfo(user,p,nowMs);
   const [payPlan,setPayPlan]=useState(null);
+  const [checkingOid,setCheckingOid]=useState("");
+  const [checkMsg,setCheckMsg]=useState("");
   const livePlans=(cfg&&Array.isArray(cfg.plans)&&cfg.plans.length)?cfg.plans:[
-    {id:"d1",name:x("Wiki 1","Weekly"),days:7,price:5000,currency:"TZS",quality:"4K",devices:2,badge:x("Maarufu","Popular"),description:x("Siku 7 · HD & 4K · Casting","7 days · HD & 4K · Casting")},
-    {id:"d2",name:x("Mwezi 1","Monthly"),days:30,price:15000,currency:"TZS",quality:"4K",devices:3,badge:x("Bora Zaidi","Best Value"),description:x("Siku 30 · Bila kikomo + Casting","30 days · Unlimited + Casting")},
-    {id:"d3",name:x("Miezi 3","Quarterly"),days:90,price:39000,currency:"TZS",quality:"4K",devices:4,badge:x("Okoa 13%","Save 13%"),description:x("Siku 90 · Familia + 4K","90 days · Family + 4K")},
+    {id:"d1",demoFallback:true,name:x("Wiki 1","Weekly"),days:7,price:5000,currency:"TZS",quality:"4K",devices:2,badge:x("Maarufu","Popular"),description:x("Siku 7 · HD & 4K · Casting","7 days · HD & 4K · Casting")},
+    {id:"d2",demoFallback:true,name:x("Mwezi 1","Monthly"),days:30,price:15000,currency:"TZS",quality:"4K",devices:3,badge:x("Bora Zaidi","Best Value"),description:x("Siku 30 · Bila kikomo + Casting","30 days · Unlimited + Casting")},
+    {id:"d3",demoFallback:true,name:x("Miezi 3","Quarterly"),days:90,price:39000,currency:"TZS",quality:"4K",devices:4,badge:x("Okoa 13%","Save 13%"),description:x("Siku 90 · Familia + 4K","90 days · Family + 4K")},
   ];
+  const verifyPending=async oid=>{
+    if(!oid||!getBearerToken)return;
+    setCheckingOid(oid);setCheckMsg("");
+    try{
+      const tk=await getBearerToken();
+      const r=await fetch("/api/payments/harapay/status/"+encodeURIComponent(oid),{headers:tk?{Authorization:"Bearer "+tk}:{}});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok&&(d.paid===true||d.status==="completed"||d.status==="paid")){
+        setCheckMsg(x("Malipo yamethibitishwa! Huduma imewashwa.","Payment confirmed! Your access is now active."));
+        if(onPaymentComplete)onPaymentComplete(d);
+      }else if(r.ok&&d.status==="failed"){
+        setCheckMsg(d.message||x("Malipo hayakukamilika.","Payment failed or was cancelled."));
+        if(onPaymentComplete)onPaymentComplete(d);
+      }else{
+        setCheckMsg(x("Oda bado inasubiri uthibitisho wa PIN kwenye simu.","Order is still waiting for mobile PIN confirmation."));
+      }
+    }catch(e){
+      setCheckMsg(x("Imeshindikana kuhakiki sasa hivi.","Could not check payment status right now."));
+    }finally{setCheckingOid("")}
+  };
   const payInfo=(cfg&&cfg.settings&&cfg.settings.paymentInfo)||x("Malipo kupitia HarakaPay (M-Pesa / Mixx by Yas / Airtel Money / HaloPesa).","Payment checkout via HarakaPay Tanzanian mobile money.");
   const lipa=(cfg&&cfg.settings&&cfg.settings.lipaNumber)||"";
   return html`<section className="prof">
@@ -1617,6 +1676,11 @@ function Subscription({p,user,cfg,nowMs,getBearerToken,onPaymentComplete}){
       <small>${s.fullAccess?x("Akaunti yako ina ruhusa kamili ya kutazama video zote.","Your account has Full Access to watch all videos."):s.active?x("Kinaisha tarehe ","Expires on ")+s.endStr:s.expired?x("Muda wa kifurushi chako umeisha moja kwa moja. Chagua kifurushi kipya au wasiliana na Admin.","Your plan expired automatically. Pick a new plan or contact Admin."):x("Chagua kifurushi hapa chini ulipe moja kwa moja kwa HarakaPay.","Pick a plan below to pay instantly with HarakaPay.")}</small>
       <div className="d-bar"><i style=${{width:s.pct+"%"}}/></div>
     </div>
+    ${pendingOrders&&pendingOrders.length>0&&html`<div className="v-notes" style=${{marginTop:"12px"}}>${pendingOrders.map(po=>html`<div key=${po.orderId} className="v-note">
+      <div className="v-note-top"><b>${po.targetName} (${Number(po.amount||0).toLocaleString()} ${po.currency||"TZS"})</b><span>${x("INASUBIRI","PENDING")}</span></div>
+      <p style=${{fontSize:"12px",opacity:.85}}>Order ID: ${po.orderId} · ${po.network||"Mobile Money"}</p>
+      <button type="button" className="sec-btn" style=${{marginTop:"6px"}} disabled=${checkingOid===po.orderId} onClick=${()=>verifyPending(po.orderId)}><${GI} n="refresh"/>${checkingOid===po.orderId?x("Inahakiki...","Checking..."):x("Hakiki Malipo","Check Status")}</button>
+    </div>`)}${checkMsg&&html`<p className="msg" role="status">${checkMsg}</p>`}</div>`}
     <h3>${x("Vifurushi vya Kambo Brand TV","Available Plans")}</h3>
     <div className="sub-plans">${livePlans.map(pl=>html`<div key=${pl.id||pl.name} className="sub-plan">
       <div><b>${pl.name}</b><small>${pl.description||`${pl.days} ${x("siku","days")} · ${pl.quality||"HD"}`}${pl.devices?` · ${pl.devices} ${x("vifaa","devices")}`:""}</small><div className="sub-price">${Number(pl.price||0).toLocaleString()} ${pl.currency||"TZS"}</div></div>
@@ -2316,7 +2380,7 @@ function App(){
   const [notifPerm,setNotifPerm]=useState(()=>typeof Notification==="undefined"?"unsupported":Notification.permission);
   const [installPrompt,setInstallPrompt]=useState(null);
   const [isInstalled,setIsInstalled]=useState(()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
-  const [installGuide,setInstallGuide]=useState(false),[pwaToast,setPwaToast]=useState(""),[brandUpdate,setBrandUpdate]=useState(null),[unlockedMovies,setUnlockedMovies]=useState([]);
+  const [installGuide,setInstallGuide]=useState(false),[pwaToast,setPwaToast]=useState(""),[brandUpdate,setBrandUpdate]=useState(null),[unlockedMovies,setUnlockedMovies]=useState([]),[serverSub,setServerSub]=useState(null),[pendingOrders,setPendingOrders]=useState([]);
   const input=useRef(),tokenRef=useRef(""),cfgRef=useRef(null);
   useEffect(()=>{window.dispatchEvent(new Event("kambo-app-ready"))},[]);
   tokenRef.current=authToken;
@@ -2336,14 +2400,29 @@ function App(){
       if(!r.ok)return;
       const d=await r.json();
       if(Array.isArray(d.unlockedMovies))setUnlockedMovies(d.unlockedMovies.map(String));
+      if(d.subscription&&d.subscription.subscriptionEndsAt)setServerSub(d.subscription);
+      else setServerSub(null);
+      if(Array.isArray(d.pendingOrders))setPendingOrders(d.pendingOrders);
     }catch(e){}
   };
   const onPaymentComplete=d=>{
-    if(d&&d.kind==="movie"&&d.targetId)setUnlockedMovies(old=>old.includes(String(d.targetId))?old:[...old,String(d.targetId)]);
+    if(d&&Array.isArray(d.unlockedMovies))setUnlockedMovies(d.unlockedMovies.map(String));
+    else if(d&&d.kind==="movie"&&d.targetId&&(d.paid===true||d.status==="completed"||d.status==="paid"))setUnlockedMovies(old=>old.includes(String(d.targetId))?old:[...old,String(d.targetId)]);
+    if(d&&d.subscription&&d.subscription.subscriptionEndsAt)setServerSub(d.subscription);
     if(d&&d.user)setAuthUser(d.user);
     refreshUser();
     loadUnlockedMovies();
   };
+  const effectiveUser=(()=>{
+    if(!authUser)return null;
+    if(!serverSub||!serverSub.subscriptionEndsAt)return authUser;
+    const srvEnd=new Date(serverSub.subscriptionEndsAt).getTime();
+    const curEnd=authUser.subscriptionEndsAt?new Date(authUser.subscriptionEndsAt).getTime():0;
+    if(Number.isFinite(srvEnd)&&srvEnd>nowMs&&srvEnd>(Number.isFinite(curEnd)?curEnd:0)){
+      return{...authUser,planName:serverSub.planName||authUser.planName,subscriptionEndsAt:serverSub.subscriptionEndsAt,subTotalDays:serverSub.subTotalDays||authUser.subTotalDays||30,expiredPlanName:"",lastExpiredAt:null};
+    }
+    return authUser;
+  })();
   const [p,setP]=useState(prefs);
   prefs=p;
   const sayPwa=m=>{setPwaToast(m);clearTimeout(window.__pwaT);window.__pwaT=setTimeout(()=>setPwaToast(""),2800)};
@@ -2531,7 +2610,7 @@ function App(){
     return()=>{unsubFb();removeEventListener("kambo-firebase-ready",attachFb);removeEventListener("beforeinstallprompt",onBip);removeEventListener("appinstalled",onAppInstalled);if(mm.removeEventListener)mm.removeEventListener("change",onModeChange);removeEventListener("focus",f);document.removeEventListener("visibilitychange",onVis);clearInterval(iv)};
   },[]);
   const onAuth=(user,token)=>{navStack.length=0;navStack.push("");setAuthUser(user);setAuthToken(token);loadCfg();refreshUser(token);loadUnlockedMovies(token)};
-  const onLogout=async()=>{const tk=authToken;navStack.length=0;navStack.push("");setAuthUser(null);setAuthToken("");setUnlockedMovies([]);if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser){try{await window.KamboFirebase.signOutGoogle()}catch(e){}}if(tk){try{await fetch("/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tk}})}catch(e){}}};
+  const onLogout=async()=>{const tk=authToken;navStack.length=0;navStack.push("");setAuthUser(null);setAuthToken("");setUnlockedMovies([]);setServerSub(null);setPendingOrders([]);if(window.KamboFirebase&&window.KamboFirebase.auth.currentUser){try{await window.KamboFirebase.signOutGoogle()}catch(e){}}if(tk){try{await fetch("/api/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+tk}})}catch(e){}}};
   const save=c=>setP(old=>{const n={...old,...c};try{localStorage.setItem("kambo-prefs",JSON.stringify(n))}catch(e){}return n});
   useEffect(()=>{document.body.classList.toggle("light",p.theme==="light");document.documentElement.lang=p.lang},[p.theme,p.lang]);
   const appIcon="/pwa-192x192.png";
@@ -2573,7 +2652,7 @@ function App(){
     body=html`<div className="maint-box"><${GI} n="build_circle"/><h2>${p.lang==="sw"?"Matengenezo Yanaendelea":"Maintenance Mode"}</h2><p>${st.announcement||st.tagline||"Tunaboresha mfumo wetu. Tafadhali rudi baada ya muda mfupi."}</p></div>`;
   }else if(page==="c")body=html`<${Listing} key=${arg} cat=${arg} q=${q}/>`;
   else if(cur&&cur.adult&&p.family)body=html`<section><h2>Family mode</h2><p>${p.lang==="sw"?"Sehemu hii imefichwa.":"This section is hidden."}</p></section>`;
-  else if(cur)body=html`<${Details} key=${arg} m=${cur} user=${authUser} castingEnabled=${castingEnabled} cfg=${cfg} unlockedMovies=${unlockedMovies} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>`;
+  else if(cur)body=html`<${Details} key=${arg} m=${cur} user=${effectiveUser} castingEnabled=${castingEnabled} cfg=${cfg} unlockedMovies=${unlockedMovies} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>`;
   else if(page==="search")body=html`<${Search} q=${q} active=${focused} pick=${w=>{setQ(w);setFocused(true)}}/>`;
   else if(page==="library")body=html`<section><h2>My Library</h2>${savedItems.length?html`<div className="grid">${savedItems.map(m=>html`<${MovieCard} key=${m.id} m=${m}/>`)}</div>`:html`<p>Nothing saved yet. Use Add to Library on any title.</p>`}</section>`;
   else if(page==="notifications")body=html`<${NotificationsPage} p=${p} cfg=${cfg} notifPerm=${notifPerm} onReqNotify=${requestViewerNotify} onUpdateApp=${applyBrandUpdate} onTestNotify=${()=>fireViewerNotify(st.appName||"Kambo Brand Tv",p.lang==="sw"?"Arifa zako zinafanya kazi kikamilifu!":"Your notifications are working!","/#/notifications")}/>`;
@@ -2582,8 +2661,8 @@ function App(){
   else if(page==="privacy"||page==="terms"||page==="terms-of-use")body=html`<${LegalPage} p=${p} cfg=${cfg} mode=${page}/>`;
   else if(page==="18"&&p.family)body=html`<section><h2>Family mode</h2><p>${p.lang==="sw"?"Sehemu hii imefichwa.":"This section is hidden."}</p></section>`;
   else if(page==="18")body=html`<${Adult} p=${p} cfg=${cfg}/>`;
-  else if(page==="profile")body=html`<${Profile} p=${p} save=${save} user=${authUser} onLogout=${onLogout} isInstalled=${isInstalled} onInstall=${triggerInstall}/>`;
-  else if(page==="subscription")body=html`<${Subscription} p=${p} user=${authUser} cfg=${cfg} nowMs=${nowMs} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete}/>`;
+  else if(page==="profile")body=html`<${Profile} p=${p} save=${save} user=${effectiveUser} onLogout=${onLogout} isInstalled=${isInstalled} onInstall=${triggerInstall}/>`;
+  else if(page==="subscription")body=html`<${Subscription} p=${p} user=${effectiveUser} cfg=${cfg} nowMs=${nowMs} getBearerToken=${getBearerToken} onPaymentComplete=${onPaymentComplete} pendingOrders=${pendingOrders}/>`;
   else if(page==="auth"||page==="login"||page==="register")body=html`<${AuthPage} p=${p} save=${save} modeInit=${page==="register"?"register":"login"} onAuth=${onAuth} showBack=${true} cfg=${cfg} isInstalled=${isInstalled} onInstall=${triggerInstall}/>`;
   else if(info[page])body=html`<section><h2 style=${{textTransform:"capitalize"}}>${page}</h2><p>${info[page]}</p></section>`;
   else{
@@ -2613,7 +2692,7 @@ function App(){
   const openSearch=()=>{if(page==="c"){setFind(true);setOff(false)}else location.hash="#/search"};
   const closeSearch=()=>{const idle=!q&&!focused;setQ("");setFocused(false);setFind(false);if(input.current)input.current.blur();if(page==="search"&&idle)location.hash="#/"};
   const sx=(sw,en)=>p.lang==="sw"?sw:en;
-  const sub=subInfo(authUser,p,nowMs);
+  const sub=subInfo(effectiveUser,p,nowMs);
   const allCats=[["All",""],...categoriesList.map(c=>[c,c])];
   const brandTitle=st.appName||"Kambo Brand Tv";
   const brandWords=brandTitle.split(" "),brandTail=brandWords.length>1?brandWords.pop():"",brandHead=brandWords.join(" ");
